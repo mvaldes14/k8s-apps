@@ -4,6 +4,7 @@ resources:
   - clusterrole.yaml
   - clusterrolebinding.yaml
   - opentelemetrycollector.yaml
+  - externalsecret-grafana-cloud.yaml
   - deployment.yaml
   - service.yaml
   - helmrepository.yaml
