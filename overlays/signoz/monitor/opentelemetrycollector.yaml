@@ -8,22 +8,6 @@ spec:
   mode: deployment
   image: signoz/signoz-otel-collector:v0.144.15
   serviceAccount: signoz-signoz-helm-otel-collector
-  env:
-    - name: GRAFANA_CLOUD_OTLP_ENDPOINT
-      valueFrom:
-        secretKeyRef:
-          name: signoz-mcp-secrets
-          key: GRAFANA_CLOUD_OTLP_ENDPOINT
-    - name: GRAFANA_CLOUD_INSTANCE_ID
-      valueFrom:
-        secretKeyRef:
-          name: signoz-mcp-secrets
-          key: GRAFANA_CLOUD_INSTANCE_ID
-    - name: GRAFANA_CLOUD_API_TOKEN
-      valueFrom:
-        secretKeyRef:
-          name: signoz-mcp-secrets
-          key: GRAFANA_CLOUD_API_TOKEN
   config:
     receivers:
       kafka/metrics:
@@ -209,12 +193,6 @@ spec:
             value: homelab
             action: insert
 
-    extensions:
-      basicauth/grafana_cloud:
-        client_auth:
-          username: ${env:GRAFANA_CLOUD_INSTANCE_ID}
-          password: ${env:GRAFANA_CLOUD_API_TOKEN}
-
     exporters:
       otlp:
         endpoint: "signoz-signoz-helm-otel-collector:4317"
@@ -242,38 +220,28 @@ spec:
         sending_queue:
           enabled: true
 
-      otlphttp/grafana_cloud:
-        endpoint: ${env:GRAFANA_CLOUD_OTLP_ENDPOINT}
-        auth:
-          authenticator: basicauth/grafana_cloud
-        retry_on_failure:
-          enabled: true
-        sending_queue:
-          enabled: true
-
     service:
-      extensions: [basicauth/grafana_cloud]
       pipelines:
         metrics/site-monitoring:
           receivers: [httpcheck]
           processors: [resource/site-monitoring, batch]
-          exporters: [otlp, prometheusremotewrite/mimir, otlphttp/grafana_cloud]
+          exporters: [otlp, prometheusremotewrite/mimir]
         metrics/scrape:
           receivers: [prometheus]
           processors: [resource/common, batch]
-          exporters: [otlp, prometheusremotewrite/mimir, otlphttp/grafana_cloud]
+          exporters: [otlp, prometheusremotewrite/mimir]
         metrics/kafka:
           receivers: [kafka/metrics]
           processors: [resource/common, batch]
-          exporters: [otlp, prometheusremotewrite/mimir, otlphttp/grafana_cloud]
+          exporters: [otlp, prometheusremotewrite/mimir]
         logs:
           receivers: [kafka/logs]
           processors: [resource/common, batch]
-          exporters: [otlp, otlphttp/loki, otlphttp/grafana_cloud]
+          exporters: [otlp, otlphttp/loki]
         traces:
           receivers: [kafka/traces]
           processors: [resource/common, batch]
-          exporters: [otlp, otlp/tempo, otlphttp/grafana_cloud]
+          exporters: [otlp, otlp/tempo]
       telemetry:
         logs:
           level: info

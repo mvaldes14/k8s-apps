@@ -20,6 +20,40 @@ spec:
         name: signoz-helm
       version: 0.151.0
   interval: 1m0s
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              group: apps
+              version: v1
+              kind: Deployment
+              name: signoz-signoz-helm-otel-collector
+            patch: |
+              apiVersion: apps/v1
+              kind: Deployment
+              metadata:
+                name: signoz-signoz-helm-otel-collector
+              spec:
+                template:
+                  spec:
+                    containers:
+                      - name: collector
+                        env:
+                          - name: GRAFANA_CLOUD_OTLP_ENDPOINT
+                            valueFrom:
+                              secretKeyRef:
+                                name: signoz-mcp-secrets
+                                key: GRAFANA_CLOUD_OTLP_ENDPOINT
+                          - name: GRAFANA_CLOUD_INSTANCE_ID
+                            valueFrom:
+                              secretKeyRef:
+                                name: signoz-mcp-secrets
+                                key: GRAFANA_CLOUD_INSTANCE_ID
+                          - name: GRAFANA_CLOUD_API_TOKEN
+                            valueFrom:
+                              secretKeyRef:
+                                name: signoz-mcp-secrets
+                                key: GRAFANA_CLOUD_API_TOKEN
   valuesFrom:
     - kind: ConfigMap
       name: signoz-cm
