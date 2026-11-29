@@ -709,6 +709,10 @@ data:
             endpoint: 0.0.0.0:13133
           pprof:
             endpoint: localhost:1777
+          basicauth/grafana_cloud:
+            client_auth:
+              username: ${env:GRAFANA_CLOUD_INSTANCE_ID}
+              password: ${env:GRAFANA_CLOUD_API_TOKEN}
         exporters:
           clickhousetraces:
             datasource: tcp://${env:CLICKHOUSE_USER}:${env:CLICKHOUSE_PASSWORD}@${env:CLICKHOUSE_HOST}:${env:CLICKHOUSE_PORT}/${env:CLICKHOUSE_TRACE_DATABASE}?compress=true
@@ -759,6 +763,14 @@ data:
               enabled: true
             sending_queue:
               enabled: true
+          otlphttp/grafana_cloud:
+            endpoint: ${env:GRAFANA_CLOUD_OTLP_ENDPOINT}
+            auth:
+              authenticator: basicauth/grafana_cloud
+            retry_on_failure:
+              enabled: true
+            sending_queue:
+              enabled: true
         service:
           telemetry:
             logs:
@@ -770,20 +782,20 @@ data:
                       prometheus:
                         host: 0.0.0.0
                         port: 8888
-          extensions: [health_check, pprof]
+          extensions: [health_check, pprof, basicauth/grafana_cloud]
           pipelines:
             traces:
               receivers: [otlp]
               processors: [signozspanmetrics/delta, signozspanmapper, signozllmpricing, k8sattributes, resource/cluster, batch]
-              exporters: [clickhousetraces, metadataexporter, signozmeter, otlp/tempo]
+              exporters: [clickhousetraces, metadataexporter, signozmeter, otlp/tempo, otlphttp/grafana_cloud]
             metrics:
               receivers: [otlp, k8s_cluster]
               processors: [k8sattributes, resource/cluster, batch]
-              exporters: [metadataexporter, signozclickhousemetrics, signozmeter, prometheusremotewrite/mimir]
+              exporters: [metadataexporter, signozclickhousemetrics, signozmeter, prometheusremotewrite/mimir, otlphttp/grafana_cloud]
             logs:
               receivers: [otlp]
               processors: [k8sattributes, resource/cluster, batch]
-              exporters: [clickhouselogsexporter, metadataexporter, signozmeter, otlphttp/loki]
+              exporters: [clickhouselogsexporter, metadataexporter, signozmeter, otlphttp/loki, otlphttp/grafana_cloud]
             metrics/meter:
               receivers: [signozmeter]
               processors: [batch/meter]
