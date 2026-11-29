@@ -12,18 +12,18 @@ spec:
     - name: GRAFANA_CLOUD_OTLP_ENDPOINT
       valueFrom:
         secretKeyRef:
-          name: grafana-cloud-otel
-          key: endpoint
+          name: signoz-mcp-secrets
+          key: GRAFANA_CLOUD_OTLP_ENDPOINT
     - name: GRAFANA_CLOUD_INSTANCE_ID
       valueFrom:
         secretKeyRef:
-          name: grafana-cloud-otel
-          key: instance_id
+          name: signoz-mcp-secrets
+          key: GRAFANA_CLOUD_INSTANCE_ID
     - name: GRAFANA_CLOUD_API_TOKEN
       valueFrom:
         secretKeyRef:
-          name: grafana-cloud-otel
-          key: api_token
+          name: signoz-mcp-secrets
+          key: GRAFANA_CLOUD_API_TOKEN
   config:
     receivers:
       kafka/metrics:
