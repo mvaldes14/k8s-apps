@@ -1,0 +1,28 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: loom
+spec:
+  interval: 10m
+  timeout: 20m
+  releaseName: loom
+  targetNamespace: loom
+  chart:
+    spec:
+      chart: ./deploy/helm/loom
+      reconcileStrategy: Revision
+      sourceRef:
+        kind: GitRepository
+        name: loom-upstream
+      version: 0.3.0
+  valuesFrom:
+    - kind: ConfigMap
+      name: loom-values
+      valuesKey: values.yaml
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3

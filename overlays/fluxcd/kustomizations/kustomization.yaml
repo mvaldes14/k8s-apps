@@ -25,6 +25,7 @@ resources:
   - gotify.yaml
   - grafana.yaml
   - hoa.yaml
+  - loom.yaml
   - n8n.yaml
   - nerv.yaml
   - nocodb.yaml

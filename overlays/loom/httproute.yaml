@@ -1,0 +1,19 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: loom
+spec:
+  parentRefs:
+    - name: traefik
+      namespace: kube-system
+      sectionName: websecure
+  hostnames:
+    - loom.int.mvaldes.dev
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: loom
+          port: 7777

@@ -1,0 +1,9 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: loom-upstream
+spec:
+  interval: 1h
+  url: https://github.com/ClickHouse/loom.git
+  ref:
+    commit: 47b479dcdae4c089aef2690428fa4c9a8f54554c
