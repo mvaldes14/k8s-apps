@@ -13,12 +13,12 @@ spec:
         kind: HelmRepository
         name: aqua-security
   values:
+    # top-level chart value (not under operator:); renders into the
+    # deployment env directly
+    targetWorkloads: replicaset,replicationcontroller,statefulset,daemonset
     operator:
       scanJobTimeout: 10m
       scanJobsConcurrentLimit: 3
-      # homelab: scan controllers only, not pods (duplicated by their
-      # replicasets) nor one-off job/cronjob workloads
-      targetWorkloads: replicaset,replicationcontroller,statefulset,daemonset
       # reports were expiring daily, causing constant rescan churn
       scannerReportTTL: 720h
       # serve scans from a single in-cluster trivy server instead of
