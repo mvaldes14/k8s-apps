@@ -37,7 +37,7 @@ spec:
 
     llm:
       provider: local
-      model: deepseek.v3.2
+      model: openai/gpt-4.1-mini
 
     secrets:
       existingSecret: loom-secrets
@@ -47,8 +47,8 @@ spec:
       LOOM_IDENTITY_PROVIDER: trust-network
       LOOM_SELF_SIGNUP: "off"
       LOOM_REQUIRE_REAL_PROVIDERS: "true"
-      LOOM_LOCAL_LLM_BASE_URL: http://agentgateway-proxy.agentgateway.svc.cluster.local/aws/v1
-      LOOM_MEMORY_EXTRACT_VERIFY_MODELS: deepseek.v3.2
+      LOOM_LOCAL_LLM_BASE_URL: http://agentgateway-proxy.agentgateway.svc.cluster.local/v1
+      LOOM_MEMORY_EXTRACT_VERIFY_MODELS: openai/gpt-4.1-mini
       LOOM_MEMORY_CONFLICT_RESOLVER_ENABLED: "false"
       LOOM_SESSION_BRIEF_LLM_MODEL: ""
       LOOM_CODE_BISECT_LLM_RERANK_MODEL: ""
