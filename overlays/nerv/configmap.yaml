@@ -9,7 +9,7 @@ data:
   NERV_LLM_PROVIDER: "agentgateway"
   NERV_LLM_MODEL: "openai/gpt-5-mini"
   NERV_LLM_FALLBACK_MODEL: ""
-  NERV_AGENTGATEWAY_URL: "http://agentgateway-proxy.agentgateway.svc.cluster.local"
+  NERV_AGENTGATEWAY_URL: "http://agentgateway-proxy.agentgateway.svc.cluster.local/aws"
   NERV_GITOPS_REPOSITORY: "mvaldes14/k8s-apps"
   NERV_GITOPS_TARGETS_JSON: '[{"id":"nerv-deployment","path":"overlays/nerv/deployment.yaml","resource":{"api_version":"apps/v1","kind":"Deployment","namespace":"nerv","name":"nerv"}}]'
   NERV_GITHUB_BASE_BRANCH: "main"
@@ -31,7 +31,7 @@ data:
   NERV_ADMISSION_ASK_PER_MINUTE: "6"
   NERV_ADMISSION_ALERT_PER_MINUTE: "30"
   NERV_ADMISSION_DETECTOR_PER_MINUTE: "30"
-  NERV_ADMISSION_DAILY_MAX_TOKENS: "240000"
+  NERV_ADMISSION_DAILY_MAX_TOKENS: "1000000"
   NERV_ADMISSION_DAILY_MAX_COST_USD: "0"
   NERV_DECISION_GATEWAY_URL: "http://decision-gateway.decision-gateway.svc.cluster.local:8080"
   NERV_DECISION_NAME: "alert-disposition"
