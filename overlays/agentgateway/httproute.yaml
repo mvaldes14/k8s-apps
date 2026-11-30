@@ -46,20 +46,6 @@ spec:
   - matches:
       - path:
           type: PathPrefix
-          value: /aws/loom
-    filters:
-      - type: URLRewrite
-        urlRewrite:
-          path:
-            type: ReplacePrefixMatch
-            replacePrefixMatch: /
-    backendRefs:
-      - name: aws-loom
-        group: agentgateway.dev
-        kind: AgentgatewayBackend
-  - matches:
-      - path:
-          type: PathPrefix
           value: /aws
     filters:
       - type: URLRewrite
