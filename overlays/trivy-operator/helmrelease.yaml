@@ -16,8 +16,27 @@ spec:
     operator:
       scanJobTimeout: 10m
       scanJobsConcurrentLimit: 3
+      # homelab: scan controllers only, not pods (duplicated by their
+      # replicasets) nor one-off job/cronjob workloads
+      targetWorkloads: replicaset,replicationcontroller,statefulset,daemonset
+      # reports were expiring daily, causing constant rescan churn
+      scannerReportTTL: 720h
+      # serve scans from a single in-cluster trivy server instead of
+      # per-job standalone downloads; avoids trivy db cache lock races
+      # between containers of multi-container images
+      builtInTrivyServer: true
       webhookBroadcastURL: http://n8n-svc.n8n.svc.cluster.local/webhook/trivy-operator-alerts
       webhookBroadcastTimeout: 30s
+    trivy:
+      # parallel scans; --slow was only needed on tiny footprints
+      slow: false
+      resources:
+        requests:
+          cpu: 200m
+          memory: 100M
+        limits:
+          cpu: 1
+          memory: 500M
     resources:
       requests:
         cpu: 50m
