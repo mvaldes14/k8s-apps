@@ -133,6 +133,28 @@ spec:
           ports:
             - port: 4318
               protocol: TCP
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+              name: loom
+            patch: |
+              - op: add
+                path: /spec/template/spec/containers/0/startupProbe/httpGet/httpHeaders
+                value:
+                  - name: Host
+                    value: loom.int.mvaldes.dev
+              - op: add
+                path: /spec/template/spec/containers/0/readinessProbe/httpGet/httpHeaders
+                value:
+                  - name: Host
+                    value: loom.int.mvaldes.dev
+              - op: add
+                path: /spec/template/spec/containers/0/livenessProbe/httpGet/httpHeaders
+                value:
+                  - name: Host
+                    value: loom.int.mvaldes.dev
   install:
     remediation:
       retries: 3
