@@ -1,0 +1,16 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: loom-flux
+spec:
+  dependsOn:
+    - name: clickhouse-flux
+    - name: agentgateway-flux
+    - name: signoz-flux
+  interval: 30m
+  sourceRef:
+    kind: GitRepository
+    name: homelab-repository
+  path: "./overlays/loom"
+  prune: true
+  timeout: 25m

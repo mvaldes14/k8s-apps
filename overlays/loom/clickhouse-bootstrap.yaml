@@ -1,0 +1,81 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: loom-clickhouse-bootstrap-v1
+spec:
+  backoffLimit: 6
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: loom-clickhouse-bootstrap
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: bootstrap
+          image: clickhouse/clickhouse-server:26.8
+          env:
+            - name: LOOM_CH_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: loom-secrets
+                  key: LOOM_CH_PASSWORD
+            - name: CLICKHOUSE_ADMIN_USER
+              valueFrom:
+                secretKeyRef:
+                  name: loom-secrets
+                  key: CLICKHOUSE_ADMIN_USER
+                  optional: true
+            - name: CLICKHOUSE_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: loom-secrets
+                  key: CLICKHOUSE_ADMIN_PASSWORD
+                  optional: true
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              case "$LOOM_CH_PASSWORD" in
+                *[!A-Za-z0-9_-]*|'')
+                  echo "LOOM_CH_PASSWORD must contain only A-Z, a-z, 0-9, _ or -" >&2
+                  exit 1
+                  ;;
+              esac
+              if [ "${#LOOM_CH_PASSWORD}" -lt 32 ]; then
+                echo "LOOM_CH_PASSWORD must be at least 32 characters" >&2
+                exit 1
+              fi
+
+              clickhouse-client \
+                --host ck-cluster-clickhouse-headless.clickhouse.svc.cluster.local \
+                --user "${CLICKHOUSE_ADMIN_USER:-default}" \
+                --password "${CLICKHOUSE_ADMIN_PASSWORD:-}" \
+                --multiquery <<SQL
+              CREATE USER IF NOT EXISTS loom IDENTIFIED WITH sha256_password BY '${LOOM_CH_PASSWORD}';
+              ALTER USER loom IDENTIFIED WITH sha256_password BY '${LOOM_CH_PASSWORD}';
+              CREATE DATABASE IF NOT EXISTS loom;
+              CREATE DATABASE IF NOT EXISTS loom_telemetry;
+              GRANT ALL ON loom.* TO loom;
+              GRANT ALL ON loom_telemetry.* TO loom;
+              GRANT SELECT ON system.columns TO loom;
+              GRANT SELECT ON system.databases TO loom;
+              GRANT SELECT ON system.merge_tree_settings TO loom;
+              GRANT SELECT ON system.mutations TO loom;
+              GRANT SELECT ON system.one TO loom;
+              GRANT SELECT ON system.replicas TO loom;
+              GRANT SELECT ON system.settings TO loom;
+              GRANT SELECT ON system.tables TO loom;
+              GRANT SELECT ON system.asynchronous_inserts TO loom;
+              GRANT SELECT ON system.data_skipping_indices TO loom;
+              GRANT SELECT ON system.events TO loom;
+              GRANT SELECT ON system.merges TO loom;
+              GRANT SELECT ON system.part_log TO loom;
+              GRANT SELECT ON system.parts TO loom;
+              GRANT SELECT ON system.processes TO loom;
+              GRANT SELECT ON system.query_log TO loom;
+              GRANT SELECT ON system.view_refreshes TO loom;
+              GRANT SELECT ON system.zookeeper_connection TO loom;
+              GRANT READ ON REMOTE TO loom;
+              CREATE ROW POLICY IF NOT EXISTS loom_own ON system.query_log, system.processes
+                USING user IN ('loom') TO loom;
+              SQL
