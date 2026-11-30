@@ -6,7 +6,7 @@ spec:
   ai:
     provider:
       bedrock:
-        model: us.anthropic.claude-sonnet-4-6
+        model: deepseek.v3.2
         region: us-east-1
   policies:
     auth:
