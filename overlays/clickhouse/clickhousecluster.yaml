@@ -17,6 +17,9 @@ spec:
     logger:
       level: information
     extraConfig:
+      # Loom uses KeeperMap for migration locks, worker leases, and claims.
+      # This prefix only namespaces KeeperMap keys; existing MergeTree data is unchanged.
+      keeper_map_path_prefix: /keeper_map_tables
       query_log:
         ttl: event_date + INTERVAL 3 DAY DELETE
       part_log:
