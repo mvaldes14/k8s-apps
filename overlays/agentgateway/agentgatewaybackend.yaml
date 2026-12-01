@@ -74,7 +74,7 @@ metadata:
 spec:
   mcp:
     failureMode: FailOpen
-    prefixMode: Conditional
+    prefixMode: Never
     targets:
       - name: signoz
         static:
