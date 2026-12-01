@@ -94,6 +94,15 @@ spec:
           port: 80
           path: /mcp
           protocol: StreamableHTTP
+      - name: loom
+        static:
+          host: loom.int.mvaldes.dev
+          port: 443
+          path: /mcp?toolset=core
+          protocol: StreamableHTTP
+          policies:
+            tls:
+              sni: loom.int.mvaldes.dev
       - name: umami
         static:
           host: umami.mvaldes.dev
