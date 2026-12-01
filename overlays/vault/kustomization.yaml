@@ -5,7 +5,6 @@ resources:
   - namespace.yaml
   - clusterrole.yaml
   - clusterrolebinding.yaml
-  - configmap.yaml
   - helmrelease.yaml
   - helmrepository.yaml
   - serviceaccount.yaml
