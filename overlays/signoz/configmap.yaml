@@ -787,15 +787,30 @@ data:
             traces:
               receivers: [otlp]
               processors: [signozspanmetrics/delta, signozspanmapper, signozllmpricing, k8sattributes, resource/cluster, batch]
-              exporters: [clickhousetraces, metadataexporter, signozmeter, otlp/tempo, otlphttp/grafana_cloud]
+              exporters:
+                - clickhousetraces
+                - metadataexporter
+                - signozmeter
+                - otlp/tempo
+                # - otlphttp/grafana_cloud # Disabled: free environment limit reached.
             metrics:
               receivers: [otlp, k8s_cluster]
               processors: [k8sattributes, resource/cluster, batch]
-              exporters: [metadataexporter, signozclickhousemetrics, signozmeter, prometheusremotewrite/mimir, otlphttp/grafana_cloud]
+              exporters:
+                - metadataexporter
+                - signozclickhousemetrics
+                - signozmeter
+                - prometheusremotewrite/mimir
+                # - otlphttp/grafana_cloud # Disabled: free environment limit reached.
             logs:
               receivers: [otlp]
               processors: [k8sattributes, resource/cluster, batch]
-              exporters: [clickhouselogsexporter, metadataexporter, signozmeter, otlphttp/loki, otlphttp/grafana_cloud]
+              exporters:
+                - clickhouselogsexporter
+                - metadataexporter
+                - signozmeter
+                - otlphttp/loki
+                # - otlphttp/grafana_cloud # Disabled: free environment limit reached.
             metrics/meter:
               receivers: [signozmeter]
               processors: [batch/meter]
