@@ -13,6 +13,33 @@ spec:
         name: vault-helm
       version: 0.33.0
   interval: 1m0s
-  valuesFrom:
-    - kind: ConfigMap
-      name: vault-cm
+  values:
+    server:
+      standalone:
+       enabled: true
+       config: |
+          ui = true
+
+          listener "tcp" {
+            tls_disable = 1
+            address = "[::]:8200"
+            cluster_address = "[::]:8201"
+          }
+          storage "file" {
+            path = "/vault/data"
+          }
+          telemetry {
+            disable_hostname = true
+            prometheus_retention_time = "12h"
+          }
+      service:
+        enabled: true
+      dataStorage:
+        enabled: true
+        size: 5Gi
+        storageClass: nfs-k8s-keep
+    ui:
+     enabled: true
+     serviceType: ClusterIP
+    injector:
+      enabled: false

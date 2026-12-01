@@ -3,7 +3,6 @@ kind: Kustomization
 namespace: signoz
 resources:
   - namespace.yaml
-  - configmap.yaml
   - deployment.yaml
   - externalsecret.yaml
   - helmrelease.yaml
