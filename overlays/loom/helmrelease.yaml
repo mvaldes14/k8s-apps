@@ -43,13 +43,11 @@ spec:
       existingSecret: loom-secrets
 
     env:
-      # Phase 1 of migration from dev/local to mvaldes/main: enable auth
-      # while retaining existing org/namespace so current data remains reachable.
       LOOM_AUTH_REQUIRED: "true"
       LOOM_IDENTITY_PROVIDER: trust-network
-      LOOM_SELF_SIGNUP: "open"
-      LOOM_SELF_SIGNUP_ORG: dev
-      LOOM_DEFAULT_NAMESPACE: local
+      LOOM_SELF_SIGNUP: "off"
+      LOOM_SELF_SIGNUP_ORG: mvaldes
+      LOOM_DEFAULT_NAMESPACE: main
       LOOM_ALLOW_INSECURE: "true"
       LOOM_REQUIRE_REAL_PROVIDERS: "true"
       LOOM_LOCAL_LLM_BASE_URL: http://agentgateway-proxy.agentgateway.svc.cluster.local/v1
