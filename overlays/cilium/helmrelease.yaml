@@ -73,7 +73,7 @@ spec:
       hostLegacyRouting: true
 
     operator:
-      replicas: 1
+      replicas: 2
       # cilium-operator metrics (port 9963, /metrics)
       prometheus:
         enabled: true
