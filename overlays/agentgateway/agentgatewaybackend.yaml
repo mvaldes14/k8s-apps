@@ -101,6 +101,10 @@ spec:
           path: /mcp?toolset=core
           protocol: StreamableHTTP
           policies:
+            auth:
+              secretRef:
+                name: agentgateway-secrets
+                key: LOOM_MCP_TOKEN
             tls:
               sni: loom.int.mvaldes.dev
       - name: umami
