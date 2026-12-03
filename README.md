@@ -48,9 +48,10 @@ App Kustomizations follow one shape: `interval: 30m`, `prune: true`,
 
 ### Image automation
 
-`bots`, `blog`, and `td` are updated automatically: an `ImagePolicy` picks the
-newest tag and `ImageUpdateAutomation` commits the new digest back to `main`
-under `./overlays/<app>` as `fluxcdbot`.
+`bots`, `blog`, `nerv`, and `td` are updated automatically: an `ImagePolicy`
+picks the newest tag (or tracks the `latest` digest for `nerv`) and
+`ImageUpdateAutomation` commits the new digest back to `main` under
+`./overlays/<app>` as `fluxcdbot`.
 
 ### CRDs
 
