@@ -3,6 +3,11 @@ kind: Kustomization
 namespace: gotify
 resources:
   - deployment.yml
-  - external-secrets.yml
+  - ../../bases/external-secret
   - pvc.yml
   - service.yml
+patches:
+  - path: externalsecret.patch.yaml
+    target:
+      kind: ExternalSecret
+      name: app-secret

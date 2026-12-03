@@ -3,7 +3,7 @@ kind: Kustomization
 namespace: decision-gateway
 resources:
   - https://github.com/mvaldes14/decision-gateway//deploy/kubernetes?ref=main
-  - externalsecret.yaml
+  - ../../../bases/external-secret
   - httproute.yaml
 
 configMapGenerator:
@@ -14,6 +14,10 @@ configMapGenerator:
       - task-triage.yaml=decisions/task-triage.yaml
 
 patches:
+  - path: externalsecret.patch.yaml
+    target:
+      kind: ExternalSecret
+      name: app-secret
   - path: deployment.transformer.yaml
   - target:
       version: v1

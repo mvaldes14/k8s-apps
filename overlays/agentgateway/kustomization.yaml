@@ -7,7 +7,12 @@ resources:
   - helmrelease.yaml
   - parameters.yaml
   - gateway.yaml
-  - externalsecret.yaml
+  - ../../bases/external-secret
   - agentgatewaybackend.yaml
   - httproute.yaml
   - traefik-httproute.yaml
+patches:
+  - path: externalsecret.patch.yaml
+    target:
+      kind: ExternalSecret
+      name: app-secret

@@ -3,6 +3,11 @@ kind: Kustomization
 namespace: nocodb
 resources:
   - deployment.yaml
-  - externalsecret.yaml
+  - ../../bases/external-secret
   - pvc.yaml
   - service.yaml
+patches:
+  - path: externalsecret.patch.yaml
+    target:
+      kind: ExternalSecret
+      name: app-secret

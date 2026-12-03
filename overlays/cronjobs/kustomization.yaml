@@ -4,4 +4,9 @@ namespace: cronjobs
 resources:
   - namespace.yaml
   - cronjob.yaml
-  - externalsecret.yaml
+  - ../../bases/external-secret
+patches:
+  - path: externalsecret.patch.yaml
+    target:
+      kind: ExternalSecret
+      name: app-secret

@@ -3,7 +3,12 @@ kind: Kustomization
 namespace: atlantis
 resources:
   - namespace.yaml
-  - externalsecret.yaml
+  - ../../bases/external-secret
   - helmrelease.yaml
   - helmrepository.yaml
   - httproute.yaml
+patches:
+  - path: externalsecret.patch.yaml
+    target:
+      kind: ExternalSecret
+      name: app-secret

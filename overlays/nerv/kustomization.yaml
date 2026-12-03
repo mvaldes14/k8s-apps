@@ -6,7 +6,12 @@ resources:
   - serviceaccount.yaml
   - rbac.yaml
   - configmap.yaml
-  - externalsecret.yaml
+  - ../../bases/external-secret
   - deployment.yaml
   - service.yaml
   - httproute.yaml
+patches:
+  - path: externalsecret.patch.yaml
+    target:
+      kind: ExternalSecret
+      name: app-secret

@@ -3,5 +3,10 @@ kind: Kustomization
 resources:
   - certificate.yaml
   - clusterissuer.yaml
-  - externalsecret.yaml
+  - ../../../bases/external-secret
   - tlsstore.yaml
+patches:
+  - path: externalsecret.patch.yaml
+    target:
+      kind: ExternalSecret
+      name: app-secret

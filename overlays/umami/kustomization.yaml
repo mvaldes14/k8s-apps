@@ -3,5 +3,10 @@ kind: Kustomization
 namespace: umami
 resources:
   - deployment.yaml
-  - externalsecret.yaml
+  - ../../bases/external-secret
   - service.yaml
+patches:
+  - path: externalsecret.patch.yaml
+    target:
+      kind: ExternalSecret
+      name: app-secret
