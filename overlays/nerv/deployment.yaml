@@ -20,7 +20,7 @@ spec:
       serviceAccountName: nerv
       containers:
         - name: nerv
-          image: ghcr.io/mvaldes14/nerv:20261203-175347@sha256:29e5cfc067545576d91581abda20137787a494b847ce005f57bd43aa30d62785 # {"$imagepolicy": "flux-system:nerv-policy"}
+          image: ghcr.io/mvaldes14/nerv:20261203-203256@sha256:e5aa1c66ec1c50cf22d75f6338db348a390f19443644dee39a1bea971dd3bd2a # {"$imagepolicy": "flux-system:nerv-policy"}
           imagePullPolicy: IfNotPresent
           args: ["serve", "--addr", ":8080"]
           envFrom:
