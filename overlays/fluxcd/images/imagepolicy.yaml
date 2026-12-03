@@ -57,10 +57,9 @@ metadata:
 spec:
   imageRepositoryRef:
     name: nerv-repository
-  digestReflectionPolicy: Always
-  interval: 5m
+  digestReflectionPolicy: IfNotPresent
   filterTags:
-    pattern: '^latest$'
+    pattern: '^[0-9]{8}-[0-9]{6}$'
   policy:
     alphabetical:
       order: asc
