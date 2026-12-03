@@ -58,6 +58,7 @@ spec:
   imageRepositoryRef:
     name: nerv-repository
   digestReflectionPolicy: Always
+  interval: 5m
   filterTags:
     pattern: '^latest$'
   policy:
