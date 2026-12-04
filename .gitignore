@@ -22,3 +22,7 @@
 go.work
 
 .direnv/*
+
+# Python validation scripts
+__pycache__/
+*.pyc

@@ -4,7 +4,7 @@ namespace: signoz
 resources:
   - namespace.yaml
   - deployment.yaml
-  - ../../bases/external-secret
+  - externalsecret.yaml
   - helmrelease.yaml
   - helmrepository.yaml
   - httproute.yaml
@@ -12,8 +12,3 @@ resources:
   - pvc.yaml
   - service.yaml
   - ./monitor
-patches:
-  - path: externalsecret.patch.yaml
-    target:
-      kind: ExternalSecret
-      name: app-secret

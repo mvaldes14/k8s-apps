@@ -5,9 +5,4 @@ resources:
   - namespace.yaml
   - configmap.yaml
   - cronjob.yaml
-  - ../../bases/external-secret
-patches:
-  - path: externalsecret.patch.yaml
-    target:
-      kind: ExternalSecret
-      name: app-secret
+  - externalsecret.yaml

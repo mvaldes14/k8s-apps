@@ -1,0 +1,43 @@
+name: Validate manifests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+
+jobs:
+  manifests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: fluxcd/flux2/action@bbaaff69c53a0c3422eef80a7612e8e9486ba3df
+        with:
+          version: '2.10.1'
+      - name: Install validation dependencies
+        shell: bash
+        run: |
+          python -m pip install PyYAML==6.0.2
+          download=$(mktemp -d)
+          cd "$download"
+          url=https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv5.8.3
+          curl --fail --location --retry 3 -O "$url/kustomize_v5.8.3_linux_amd64.tar.gz"
+          curl --fail --location --retry 3 -O "$url/checksums.txt"
+          grep ' kustomize_v5.8.3_linux_amd64.tar.gz$' checksums.txt | sha256sum --check --strict
+          tar xzf kustomize_v5.8.3_linux_amd64.tar.gz
+          sudo install -m 0755 kustomize /usr/local/bin/kustomize
+      - name: Test validator
+        run: python -m unittest discover -s scripts -p 'test_*.py' -v
+      - name: Build Flux paths and supplemental Kustomizations
+        run: python scripts/validate-manifests.py --output "$RUNNER_TEMP/manifests"
+      - name: Check whitespace
+        run: git show --format= --check HEAD

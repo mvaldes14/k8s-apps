@@ -4,11 +4,6 @@ namespace: authentik
 resources:
   - namespace.yaml
   - deployment.yaml
-  - ../../bases/external-secret
+  - externalsecret.yaml
   - pvc.yaml
   - service.yaml
-patches:
-  - path: externalsecret.patch.yaml
-    target:
-      kind: ExternalSecret
-      name: app-secret

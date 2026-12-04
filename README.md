@@ -5,23 +5,35 @@ Kubernetes manifests for a k3s homelab cluster (`eva01`–`eva04`), deployed via
 ## Layout
 
 ```
-bases/            # shared kustomize bases (external-secret, http-route, nfs-pvc)
+bases/nfs-pvc/    # legacy, manually managed StorageClass manifests only
 crds/             # raw CRD bundles + cluster-scoped extras, applied out of band
 overlays/         # one directory per app — the unit Flux reconciles
   fluxcd/         # Flux itself: sources, Kustomizations, notifications, image automation
-  arrs/           # base + per-app overlays (sonarr, radarr, ... ) — the reference pattern
+  arrs/           # retained deployment/service transformations for media apps
   redpanda/       # split into operator/ and cluster/
   cert-manager/   # chart install + config/ subdir applied after it
 archive/          # decommissioned apps, kept for reference — not reconciled
-docs/             # design notes (see kustomize-layout.md)
+docs/             # current manifest audit + historical design notes
+scripts/          # offline Flux-aware validation
 ```
 
-Every app under `overlays/` is a kustomization: `namespace:` is set once in
-`kustomization.yaml` and the individual manifests carry no `namespace:` field.
+Prefer standalone Kubernetes manifests. Keep `kustomization.yaml` only for
+namespace assignment, real transformations/generators, or selective inclusion.
+Most existing apps still need `namespace:` because their workload manifests omit
+it. ExternalSecrets are local, complete manifests with explicit namespaces; no
+shared secret base or identity patches are needed.
+
+Flux automatically discovers manifests for `overlays/argo/`,
+`overlays/external-secrets/`, `overlays/cert-manager/config/`, and
+`overlays/fluxcd/`. Do not place Helm values, patches, archived manifests, or other
+non-resource YAML under a plain-manifest reconciliation path. Discovery is
+recursive; retained child Kustomizations bound what gets included.
 
 ## How Flux is wired
 
-`overlays/fluxcd/kustomization.yaml` aggregates four directories, in order:
+`overlays/fluxcd/root-kustomization.yaml` defines `fluxcd-flux`, which reconciles
+`./overlays/fluxcd`. Flux auto-discovers that root manifest and these four child
+Kustomizations; each child retains namespace assignment and explicit inclusion:
 
 | Directory | Contents |
 | --- | --- |
@@ -30,21 +42,25 @@ Every app under `overlays/` is a kustomization: `namespace:` is set once in
 | `notifications/` | Gotify provider (generic webhook) + alert on reconciliation failures |
 | `images/` | `ImageRepository` / `ImagePolicy` / `ImageUpdateAutomation` |
 
-Apply it with:
+Flux's wiring is self-managed. To inspect its offline render without contacting
+the cluster:
 
 ```bash
-kubectl apply -k overlays/fluxcd
+flux build kustomization fluxcd-flux --namespace flux-system \
+  --path ./overlays/fluxcd \
+  --kustomization-file ./overlays/fluxcd/root-kustomization.yaml \
+  --dry-run --in-memory-build
 ```
 
-There is no self-managing Kustomization pointing at `./overlays/fluxcd` today —
-changes to Flux's own wiring are applied with the command above; everything else
-reconciles itself from git.
+Use Flux-aware builds rather than `kubectl apply -k overlays/fluxcd`: the root no
+longer contains a checked-in Kustomize configuration.
 
-App Kustomizations follow one shape: `interval: 30m`, `prune: true`,
-`sourceRef: homelab-repository`, and a per-app `timeout` (1m–30m). Four use
-`dependsOn`: `cert-manager-config-flux` → `cert-manager-flux`,
-`redpanda-cluster-flux` → `redpanda-operator-flux`, and both
-`decision-gateway-flux` and `event-bus-flux` → `argo-flux`.
+App Kustomizations generally use `interval: 30m`, `prune: true`,
+`sourceRef: homelab-repository`, and a per-app timeout. Six use `dependsOn`:
+`cert-manager-config-flux` → `cert-manager-flux`, `redpanda-cluster-flux` →
+`redpanda-operator-flux`, both `decision-gateway-flux` and `event-bus-flux` →
+`argo-flux`, plus Loom and NERV's platform dependencies. These resources and
+relationships remain unchanged.
 
 ### Image automation
 
@@ -137,19 +153,40 @@ Only CRD *definitions* live here. Cilium's `CiliumLoadBalancerIPPool` and
 
 ## Notes
 
-- `bases/external-secret` and `bases/http-route` are reusable patterns;
-  `overlays/atuin` is the first consumer. See
-  `docs/kustomize-common-patterns.md` for the earlier audit and ranked follow-up
-  candidates (its IngressRoute examples predate the Gateway API migration). The StorageClass definitions in `bases/nfs-pvc/storageclass.yaml`
-  are live in the cluster but applied by nothing — they still need a home.
-- `overlays/db` and `overlays/redis` have no Flux `Kustomization`; they are
-  applied manually.
-- `overlays/fluxcd/kustomizations/kustomizations.yaml` is entirely commented-out
-  leftovers.
+- See [the manifest audit](docs/kustomize-common-patterns.md) for retained
+  Kustomizations, discovery boundaries, and the PR #152 equivalence results.
+  `docs/kustomize-layout.md` is a historical proposal, not current guidance.
+- `bases/nfs-pvc/storageclass.yaml` remains manually managed and outside Flux;
+  its unused PVC template and Kustomize wrapper were removed, not the classes.
+- `overlays/db` is Flux-managed. `overlays/redis` is a manual build target.
+- `overlays/fluxcd/kustomizations/agentgateway.yaml` exists but is not included
+  by that directory's Kustomization. Validation builds the app separately;
+  this refactor deliberately does not activate its Flux reconciliation.
 
 ## Validate before pushing
 
+Requires Python 3.12+, PyYAML, Flux CLI 2.10.1, and Kustomize 5.8.3. CI installs
+pinned versions; no kubeconfig or cluster access is needed.
+
 ```bash
-fd -g 'kustomization.yaml' -x sh -c 'kustomize build "$(dirname {})" >/dev/null || echo "FAIL {}"'
-kustomize build overlays/<app> | kubectl diff -f -
+python3 -m unittest discover -s scripts -p 'test_*.py' -v
+python3 scripts/validate-manifests.py --output /tmp/k8s-apps-before
+# Make changes, then compare the same reconciliation paths:
+python3 scripts/validate-manifests.py --output /tmp/k8s-apps-after \
+  --compare /tmp/k8s-apps-before
 ```
+
+The validator follows Flux Kustomization resources emitted by the root build,
+using `flux build ... --dry-run --in-memory-build` for both plain manifests and
+Kustomize directories. It also builds remaining local overlay Kustomizations
+(including Argo workloads and manual apps), rejects duplicate identities, and
+compares resource identities and full normalized objects when `--compare` is
+provided. Only YAML document/map ordering is ignored, not list order or values.
+Snapshot output must stay outside the repository to avoid discovery accidents.
+
+SOPS ciphertext is compared without decryption; cluster-backed substitutions
+fail closed rather than silently claiming equivalence. Remote Kustomize
+resources still require network access and may change when following `main`.
+Archives and out-of-band `crds/` are not active reconciliation paths and are
+excluded from CI. The archived Knative build has a pre-existing duplicate-CRD
+failure. No schema validation against a live API server is performed.

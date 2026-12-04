@@ -1,58 +1,148 @@
-# Kustomize common-pattern audit
+# Manifest simplicity audit — PR #152
 
-This audit covers active manifests under `bases/` and `overlays/`. It excludes
-`archive/` and CRD definition bundles. Counts describe rendered app resources:
-a resource supplied by a base still counts as one overlay instance.
+## Decision
 
-## Findings
+Plain Kubernetes manifests by default. Kustomize only when it performs actual
+customization or protects a resource boundary. Flux retains orchestration,
+reconciliation, health checks, dependencies, and pruning. Repeated short
+manifests are preferable to identity-only patches against a shared template.
 
-| Pattern | Active instances | Finding |
+This supersedes the earlier common-pattern audit and the shared ExternalSecret
+expansion originally proposed in PR #152. Comparison baseline is that PR branch
+at `7300c67`, not a live-cluster inventory. No cluster changes were applied.
+
+## Removed abstractions
+
+- **20 ExternalSecret JSON6902 patches**, replaced with complete local manifests
+  including explicit namespaces: `agentgateway`, `atlantis`, `atuin`,
+  `authentik`, `bots`, `cert-manager/config`, `cronjobs`,
+  `decision-gateway/workload`, `degoog`, `garage`, `gotify`, `loom`, `n8n`,
+  `nerv`, `nocodb`, `paperless`, `renovate`, `signoz`, `td`, and `umami`.
+  Gotify retains its original `external-secrets.yml` filename; other apps use
+  `externalsecret.yaml`. Resource names, target Secret names, Vault keys/stores,
+  refresh/deletion policies, and namespaces are unchanged.
+- **Atuin's HTTPRoute patch** becomes local `httproute.yaml`. It was the sole
+  consumer of the HTTPRoute base, which added only identity/host indirection.
+- **Three unused shared bases:** `bases/external-secret/`, `bases/http-route/`,
+  and the `bases/nfs-pvc/{kustomization.yaml,pvc.yaml}` template. All resource
+  references were checked before removal. `bases/nfs-pvc/storageclass.yaml`
+  remains unchanged and outside reconciliation; deleting an unused PVC template
+  does not authorize deleting manually managed StorageClasses.
+- **Four aggregation-only Kustomizations**, replaced by Flux auto-discovery:
+
+  | Path | Why automatic discovery is safe |
+  | --- | --- |
+  | `overlays/argo` | All five local YAML files are intended resources with explicit namespaces where needed; no child workload/values directories. |
+  | `overlays/external-secrets` | All three local files are intended resources; no extra YAML or nested reconciliation boundary. |
+  | `overlays/cert-manager/config` | All four files are intended resources; namespaces remain explicit. The parent still excludes this separately reconciled directory. |
+  | `overlays/fluxcd` | Discovers the root Flux resource plus four retained child Kustomizations. Children still apply namespace assignment and their exact resource lists. |
+
+All Flux Kustomization **resources** and HelmRelease source files are unchanged.
+No changes to their paths, sources, dependencies, health checks, or Helm values.
+No new source-ignore rules or reconciliation boundaries were introduced.
+
+## Complete Kustomization audit
+
+All **62** original `kustomization.yaml` files were reviewed, including archives.
+Seven were removed: three base wrappers and four safe Flux aggregators.
+The **55 retained files** (52 active/local build configurations plus three
+archived configurations) are accounted for below. Paths denote directories
+containing `kustomization.yaml`.
+
+| Paths | Count | Required functionality |
 | --- | ---: | --- |
-| `ExternalSecret` | 28 | Strongest reuse candidate. All use `Periodic` refresh and `Owner`; 27 use `10m`, 27 use deletion policy `Delete`, and 25 use `vault-store-apps`. Four app areas define more than one secret, so they need local manifests or more careful splitting. |
-| Traefik `IngressRoute` | 10 | Six routes, including Atuin, share one route, `websecure`, and `tls: {}`. Other routes have multiple rules/resources or intentionally omit `tls`, so one base does not fit all of them. |
-| `PersistentVolumeClaim` | 16 | Fourteen use `nfs-k8s-keep` plus `ReadWriteOnce`, but sizes vary, three app areas need multiple claims, and storage class/access mode are immutable on bound claims. Keep PVCs local. |
-| Flux `Kustomization` | 45 | All share interval, prune, and source defaults, but identity, path, timeout, and dependencies are the meaningful fields. Generation could help, but a Kustomize base would mostly replace YAML with patches. |
+| `overlays/agentgateway`, `atlantis`, `atuin`, `authentik`, `blog`, `bots`, `cilium`, `clickhouse`, `cloudflared`, `cronjobs`, `db`, `degoog`, `excalidraw`, `forgejo`, `garage`, `gotify`, `grafana`, `home-assistant`, `loom`, `n8n`, `nerv`, `nocodb`, `paperless`, `redis`, `reloader`, `renovate`, `td`, `traefik`, `trivy-operator`, `umami`, `vault` | 31 | Namespace assignment to existing workload/custom-resource manifests. Removing these would change resource namespaces. |
+| `overlays/arrs/ingress` | 1 | Assigns namespace `arr`. |
+| `overlays/redpanda/operator`, `overlays/redpanda/cluster` | 2 | Namespace assignment; preserve independent operator/cluster reconciliation and dependency. |
+| `overlays/fluxcd/images`, `sources`, `notifications`, `kustomizations` | 4 | Namespace assignment to `flux-system`. Explicit inclusion in `kustomizations` also preserves exclusion of `agentgateway.yaml`. |
+| `overlays/decision-gateway`, `overlays/event-bus` | 2 | Assign namespace `argocd` to Applications. Decision Gateway also excludes its Argo-managed workload subtree. |
+| `overlays/signoz` | 1 | Namespace assignment, including resources in its `monitor` child. |
+| `overlays/decision-gateway/workload` | 1 | Namespace assignment, upstream remote resources, ConfigMap generator, Deployment transformation, and deletion of upstream default definitions. `decisions/*.yaml` are generator input, not Kubernetes resources. |
+| `overlays/arrs/{bazarr,flaresolverr,prowlarr,radarr,readarr,sonarr,transmission}` | 7 | Name prefixes and actual Deployment/Service transformations against `arrs/base`. Not identity-only ExternalSecret wrappers. |
+| `overlays/arrs/base` | 1 | Required Kustomize build entry for the seven real transformation consumers above; not a Flux reconciliation path. |
+| `overlays/cert-manager` | 1 | Selective inclusion: excludes `config/`, which must reconcile separately after controller health checks pass. |
+| `overlays/signoz/monitor` | 1 | Required child build entry used by Signoz's namespace-transforming Kustomization. Ordinary Kustomize directory references do not perform Flux auto-generation. Not a separate Flux reconciliation path. |
+| `archive/knative`, `archive/metallb`, `archive/searxng` | 3 | Historical, not Flux-managed. Knative lists bundles; MetalLB imports a remote base; SearXNG assigns a namespace. Audited but left untouched. |
 
-Deployments, Services, Helm releases, and custom resources were also reviewed.
-Their shared fields are Kubernetes conventions rather than stable app-level
-configuration; app-specific containers, ports, charts, and CR schemas dominate.
-No base was added for them.
+No broad namespace-inlining rewrite or directory reorganization was performed.
+Namespace assignment is meaningful functionality; removing it merely to reduce
+Kustomization counts would expand the scope and risk changing workloads.
 
-## Refactor completed
+## Discovery boundaries and limitations
 
-`overlays/atuin` now consumes both existing reusable bases:
-
-- `bases/external-secret`
-- `bases/traefik-route`
-
-The overlay patches only Atuin identity and routing values. Its former local
-`ExternalSecret` and `IngressRoute` manifests were removed. `kubectl kustomize`
-output before and after this change is byte-for-byte identical, so resource
-names, namespace, Vault key/store/policies, host, service, and port are
-unchanged.
-
-Atuin was selected as the pilot because it has exactly one conventional secret
-and one conventional route, with no exceptional fields. This exercises both
-clear bases without a layout migration or changes to app-specific workloads.
-
-## Ranked follow-up candidates
-
-1. **Single-instance `ExternalSecret` overlays.** Migrate incrementally where
-   refresh and deletion policies match the base. Handle non-default Vault keys
-   with explicit patches. Leave multi-secret areas (`argo`, `db`, `forgejo`,
-   and `grafana`) local until each resource can be evaluated independently.
-2. **Remaining simple Traefik routes.** `agentgateway`, `td`, `grafana`, and
-   `decision-gateway/workload` directly match the base shape. SigNoz has one
-   matching route alongside a more complex route and needs a file split first.
-3. **Flux `Kustomization` generation.** Consider only with a documented
-   generator and validation workflow; do not model these as a shared base.
-
-Not candidates:
-
-- **PVC base:** immutable live fields, varying sizes/classes, and multiple PVCs
-  per app make indirection riskier than local manifests.
-- **Complex ingress:** `arrs`, `garage`, `home-assistant`, and the SigNoz OTLP
-  route intentionally differ in TLS or route structure.
-- **Broad directory migration:** existing `overlays/` layout already builds as
-  app-level kustomizations; moving files adds churn without deduplicating
+- **Do not remove `cert-manager/kustomization.yaml`:** recursive discovery would
+  pull `config/` into controller reconciliation and bypass its `dependsOn`
+  boundary. Keeping the parent is required even though its file only lists
   resources.
+- **Do not auto-discover `decision-gateway/`:** that would include workload
+  resources owned by Argo. Its workload's patch and decision-input YAML must
+  not be treated as standalone manifests either.
+- **Keep Flux child resource lists:** `agentgateway.yaml` exists but is excluded
+  from `overlays/fluxcd/kustomizations/kustomization.yaml`. The app is built as a
+  supplemental validation target; this refactor does not activate that resource.
+  Loom and NERV already depend on `agentgateway-flux`; that dependency is not
+  supplied by the root render. This existing wiring issue needs separate review;
+  offline equivalence does not prove the dependency exists in the live cluster.
+- **Keep namespace transforms:** most app manifests still rely on them. In
+  particular, `degoog` deploys to `search`, `home-assistant` to `hoa`, and media
+  ingress to `arr`; directory names are not namespace defaults.
+- **Archives, raw CRDs, and legacy StorageClasses** remain outside every active
+  Flux path. Do not create a root-wide recursive reconciliation path.
+- **Plain directories must stay manifest-only:** adding Helm values, patches,
+  sample YAML, or an unrelated subdirectory can change discovery or fail builds.
+  Use an explicit resource list when selective inclusion becomes necessary.
+- **Mutable remote input:** Decision Gateway's Argo workload imports upstream
+  `main`. The before/after outputs matched in this run. Future differences must
+  be investigated, not normalized away. No upstream ref was changed here.
+
+## Validation and file counts
+
+Baseline captured **before changing manifests** with the actual Flux CLI's
+`build kustomization --dry-run --in-memory-build`, starting at
+`overlays/fluxcd/root-kustomization.yaml` and following emitted Flux resources.
+This follows resource inclusion, not a blind grep of all Flux CR files.
+
+Results:
+
+- **47 active Flux reconciliation paths**, **291 rendered resources**, before
+  and after. Full normalized objects and identities match, including Flux's
+  ownership labels. No missing, added, duplicated, or modified resources, and
+  no cross-path duplicate ownership.
+- **9 supplemental Kustomize builds** also match: `agentgateway`, `arrs/base`,
+  `decision-gateway/workload`, the four Flux children, `redis`, and
+  `signoz/monitor`.
+- **13 validator regression tests** pass, including real offline Flux
+  auto-generation, nested selective inclusion, rejecting stray values YAML,
+  duplicate identities, and detection of value/name/namespace/path changes.
+- All **52 remaining non-archive Kustomizations** build. The archived MetalLB
+  and SearXNG builds pass. Archived Knative has a **pre-existing duplicate CRD**
+  (`images.caching.internal.knative.dev`) across its bundles; unchanged and not
+  included in active CI.
+- SOPS decryption settings occur in seven Flux resources. Dry-run does not
+  decrypt; encrypted Secret content and decryption configuration are unchanged.
+  This is offline source/render equivalence, not live decryption, schema,
+  admission, Helm chart rendering, or cluster-health verification.
+- `git diff --check` and Actionlint 1.7.7 pass. The Flux comparison also passes
+  with CI's pinned PyYAML 6.0.2. All HelmRelease source files and Flux
+  Kustomization resource files remain byte-identical.
+
+| Count | Before (`7300c67`) | After |
+| --- | ---: | ---: |
+| Repository files (tracked source, including archives/docs/CI) | 395 | 388 |
+| YAML files (`.yaml` / `.yml`, including archives/CI) | 389 | 380 |
+| Kustomize configuration files | 62 | 55 |
+| Active Flux paths | 47 | 47 |
+| ExternalSecret patch files | 20 | 0 |
+
+The manifest-only change removes ten files net. Three validation/CI files are
+added, yielding seven fewer repository files overall. Readability and unchanged
+behavior, not YAML line count, drive the change.
+
+The prior repository had **no CI workflow**: validation was a README loop that
+only found Kustomizations and echoed failures without failing the shell.
+`scripts/validate-manifests.py` replaces that loop and
+`.github/workflows/validate.yaml` runs it for pull requests and `main` pushes.
+See the README for capture/compare commands. Snapshots belong outside the
+repository; never feed generated output back into Flux discovery.
+
+Reference: [Flux automatic Kustomization generation](https://fluxcd.io/flux/components/kustomize/kustomizations/#generating-a-kustomizationyaml-file).
