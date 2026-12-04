@@ -1,0 +1,39 @@
+name: Validate manifests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  manifests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: fluxcd/flux2/action@bbaaff69c53a0c3422eef80a7612e8e9486ba3df
+        with:
+          version: '2.10.1'
+      - uses: imranismail/setup-kustomize@ab2f6c276a92396da9967066f67ef300563038cf
+        with:
+          kustomize-version: '5.8.3'
+      - name: Build active Flux reconciliation paths
+        run: |
+          flux build kustomization fluxcd-flux --namespace flux-system \
+            --path ./overlays/fluxcd \
+            --kustomization-file ./overlays/fluxcd/root-kustomization.yaml \
+            --dry-run --in-memory-build --recursive \
+            --local-sources "GitRepository/flux-system/homelab-repository=$PWD" \
+            > /dev/null
+      - name: Build apps outside the Flux root
+        # Argo-managed workloads are intentionally omitted: Argo is being retired.
+        run: |
+          kustomize build overlays/agentgateway > /dev/null
+          kustomize build overlays/redis > /dev/null
+      - name: Check whitespace
+        run: git diff --check HEAD^ HEAD
