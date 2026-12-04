@@ -102,7 +102,7 @@ Baseline captured **before changing manifests** with the actual Flux CLI's
 `overlays/fluxcd/root-kustomization.yaml` and following emitted Flux resources.
 This follows resource inclusion, not a blind grep of all Flux CR files.
 
-Results:
+One-time migration results (before the temporary comparison tooling was removed):
 
 - **47 active Flux reconciliation paths**, **291 rendered resources**, before
   and after. Full normalized objects and identities match, including Flux's
@@ -111,9 +111,10 @@ Results:
 - **9 supplemental Kustomize builds** also match: `agentgateway`, `arrs/base`,
   `decision-gateway/workload`, the four Flux children, `redis`, and
   `signoz/monitor`.
-- **13 validator regression tests** pass, including real offline Flux
-  auto-generation, nested selective inclusion, rejecting stray values YAML,
-  duplicate identities, and detection of value/name/namespace/path changes.
+- The temporary comparison tool passed **13 regression tests**, including
+  offline Flux auto-generation, selective inclusion, duplicate identities, and
+  value/name/namespace/path changes. That tool and its tests were subsequently
+  removed: permanent CI does not need a custom Python validation framework.
 - All **52 remaining non-archive Kustomizations** build. The archived MetalLB
   and SearXNG builds pass. Archived Knative has a **pre-existing duplicate CRD**
   (`images.caching.internal.knative.dev`) across its bundles; unchanged and not
@@ -122,27 +123,37 @@ Results:
   decrypt; encrypted Secret content and decryption configuration are unchanged.
   This is offline source/render equivalence, not live decryption, schema,
   admission, Helm chart rendering, or cluster-health verification.
-- `git diff --check` and Actionlint 1.7.7 pass. The Flux comparison also passes
-  with CI's pinned PyYAML 6.0.2. All HelmRelease source files and Flux
-  Kustomization resource files remain byte-identical.
+- `git diff --check` and Actionlint 1.7.7 pass. The one-time comparison also
+  passed with PyYAML 6.0.2. All HelmRelease source files and Flux Kustomization
+  resource files remain byte-identical.
+- The replacement recursive Flux CLI command emits the same **291 resources**
+  as the original per-path comparison: no additions, omissions, or modifications.
+  AgentGateway and Redis also build with the Kustomize CLI.
 
 | Count | Before (`7300c67`) | After |
 | --- | ---: | ---: |
-| Repository files (tracked source, including archives/docs/CI) | 395 | 388 |
+| Repository files (tracked source, including archives/docs/CI) | 395 | 386 |
 | YAML files (`.yaml` / `.yml`, including archives/CI) | 389 | 380 |
 | Kustomize configuration files | 62 | 55 |
 | Active Flux paths | 47 | 47 |
 | ExternalSecret patch files | 20 | 0 |
 
-The manifest-only change removes ten files net. Three validation/CI files are
-added, yielding seven fewer repository files overall. Readability and unchanged
-behavior, not YAML line count, drive the change.
+The manifest-only change removes ten files net. One CI workflow is added,
+yielding nine fewer repository files overall. Readability and unchanged behavior,
+not YAML line count, drive the change.
 
 The prior repository had **no CI workflow**: validation was a README loop that
 only found Kustomizations and echoed failures without failing the shell.
-`scripts/validate-manifests.py` replaces that loop and
-`.github/workflows/validate.yaml` runs it for pull requests and `main` pushes.
-See the README for capture/compare commands. Snapshots belong outside the
-repository; never feed generated output back into Flux discovery.
+`.github/workflows/validate.yaml` now installs Flux and Kustomize through setup
+actions, then runs Flux's recursive offline build with a local source mapping.
+AgentGateway and Redis, outside the root reconciliation graph, have two explicit
+Kustomize build commands. No custom Python, PyYAML dependency, or validator tests
+remain. Argo-managed workloads are intentionally skipped in ongoing CI because
+Argo is being retired; their existing manifests remain unchanged.
+
+This is render validation, not ongoing before/after equivalence, cross-path
+ownership, decryption, or live-schema validation. See the README for the exact
+CLI commands. Keep any saved render output outside the repository so it cannot
+be discovered as input.
 
 Reference: [Flux automatic Kustomization generation](https://fluxcd.io/flux/components/kustomize/kustomizations/#generating-a-kustomizationyaml-file).

@@ -8,38 +8,32 @@ on:
 permissions:
   contents: read
 
-env:
-  PYTHONDONTWRITEBYTECODE: '1'
-
 jobs:
   manifests:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
       - uses: fluxcd/flux2/action@bbaaff69c53a0c3422eef80a7612e8e9486ba3df
         with:
           version: '2.10.1'
-      - name: Install validation dependencies
-        shell: bash
+      - uses: imranismail/setup-kustomize@ab2f6c276a92396da9967066f67ef300563038cf
+        with:
+          kustomize-version: '5.8.3'
+      - name: Build active Flux reconciliation paths
         run: |
-          python -m pip install PyYAML==6.0.2
-          download=$(mktemp -d)
-          cd "$download"
-          url=https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv5.8.3
-          curl --fail --location --retry 3 -O "$url/kustomize_v5.8.3_linux_amd64.tar.gz"
-          curl --fail --location --retry 3 -O "$url/checksums.txt"
-          grep ' kustomize_v5.8.3_linux_amd64.tar.gz$' checksums.txt | sha256sum --check --strict
-          tar xzf kustomize_v5.8.3_linux_amd64.tar.gz
-          sudo install -m 0755 kustomize /usr/local/bin/kustomize
-      - name: Test validator
-        run: python -m unittest discover -s scripts -p 'test_*.py' -v
-      - name: Build Flux paths and supplemental Kustomizations
-        run: python scripts/validate-manifests.py --output "$RUNNER_TEMP/manifests"
+          flux build kustomization fluxcd-flux --namespace flux-system \
+            --path ./overlays/fluxcd \
+            --kustomization-file ./overlays/fluxcd/root-kustomization.yaml \
+            --dry-run --in-memory-build --recursive \
+            --local-sources "GitRepository/flux-system/homelab-repository=$PWD" \
+            > /dev/null
+      - name: Build apps outside the Flux root
+        # Argo-managed workloads are intentionally omitted: Argo is being retired.
+        run: |
+          kustomize build overlays/agentgateway > /dev/null
+          kustomize build overlays/redis > /dev/null
       - name: Check whitespace
         run: git diff --check HEAD^ HEAD

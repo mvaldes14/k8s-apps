@@ -14,7 +14,6 @@ overlays/         # one directory per app — the unit Flux reconciles
   cert-manager/   # chart install + config/ subdir applied after it
 archive/          # decommissioned apps, kept for reference — not reconciled
 docs/             # current manifest audit + historical design notes
-scripts/          # offline Flux-aware validation
 ```
 
 Prefer standalone Kubernetes manifests. Keep `kustomization.yaml` only for
@@ -165,28 +164,32 @@ Only CRD *definitions* live here. Cilium's `CiliumLoadBalancerIPPool` and
 
 ## Validate before pushing
 
-Requires Python 3.12+, PyYAML, Flux CLI 2.10.1, and Kustomize 5.8.3. CI installs
-pinned versions; no kubeconfig or cluster access is needed.
+Requires Flux CLI 2.10.1 and Kustomize 5.8.3. CI installs both through setup
+actions; no Python, kubeconfig, or cluster access is needed.
 
 ```bash
-python3 -m unittest discover -s scripts -p 'test_*.py' -v
-python3 scripts/validate-manifests.py --output /tmp/k8s-apps-before
-# Make changes, then compare the same reconciliation paths:
-python3 scripts/validate-manifests.py --output /tmp/k8s-apps-after \
-  --compare /tmp/k8s-apps-before
+flux build kustomization fluxcd-flux --namespace flux-system \
+  --path ./overlays/fluxcd \
+  --kustomization-file ./overlays/fluxcd/root-kustomization.yaml \
+  --dry-run --in-memory-build --recursive \
+  --local-sources "GitRepository/flux-system/homelab-repository=$PWD" \
+  > /dev/null
+
+# Local apps not reached by the Flux root:
+kustomize build overlays/agentgateway > /dev/null
+kustomize build overlays/redis > /dev/null
 ```
 
-The validator follows Flux Kustomization resources emitted by the root build,
-using `flux build ... --dry-run --in-memory-build` for both plain manifests and
-Kustomize directories. It also builds remaining local overlay Kustomizations
-(including Argo workloads and manual apps), rejects duplicate identities, and
-compares resource identities and full normalized objects when `--compare` is
-provided. Only YAML document/map ordering is ignored, not list order or values.
-Snapshot output must stay outside the repository to avoid discovery accidents.
+Flux follows the Kustomization resources emitted by the root, automatically
+generating Kustomize configuration where needed. Existing child resource lists
+and namespace transforms still apply. Argo-managed workloads are intentionally
+not built separately because Argo is being retired; Flux-managed Argo controller
+and Application manifests remain covered until removed from reconciliation.
 
-SOPS ciphertext is compared without decryption; cluster-backed substitutions
-fail closed rather than silently claiming equivalence. Remote Kustomize
-resources still require network access and may change when following `main`.
-Archives and out-of-band `crds/` are not active reconciliation paths and are
-excluded from CI. The archived Knative build has a pre-existing duplicate-CRD
-failure. No schema validation against a live API server is performed.
+CI checks rendering, not semantic equivalence against a previous revision,
+cross-path ownership, SOPS decryption, Helm chart rendering, or live schema and
+health checks. The one-time PR #152 before/after comparison is recorded in
+`docs/kustomize-common-patterns.md`; its custom Python tooling is not retained.
+
+Archives and out-of-band `crds/` remain excluded. The archived Knative build has
+a pre-existing duplicate-CRD failure.
