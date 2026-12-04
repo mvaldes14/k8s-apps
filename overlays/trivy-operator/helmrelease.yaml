@@ -13,23 +13,20 @@ spec:
         kind: HelmRepository
         name: aqua-security
   values:
-    # top-level chart value (not under operator:); renders into the
-    # deployment env directly
     targetWorkloads: replicaset,replicationcontroller,statefulset,daemonset
+
     operator:
       scanJobTimeout: 10m
       scanJobsConcurrentLimit: 3
-      # reports were expiring daily, causing constant rescan churn
-      scannerReportTTL: 720h
-      # serve scans from a single in-cluster trivy server instead of
-      # per-job standalone downloads; avoids trivy db cache lock races
-      # between containers of multi-container images
+      scannerReportTTL: 168h
       builtInTrivyServer: true
       webhookBroadcastURL: http://n8n-svc.n8n.svc.cluster.local/webhook/trivy-operator-alerts
       webhookBroadcastTimeout: 30s
+
     trivy:
-      # parallel scans; --slow was only needed on tiny footprints
+      severity: HIGH,CRITICAL
       slow: false
+      ignoreUnfixed: false
       resources:
         requests:
           cpu: 200m
@@ -37,6 +34,7 @@ spec:
         limits:
           cpu: 1
           memory: 500M
+
     resources:
       requests:
         cpu: 50m
