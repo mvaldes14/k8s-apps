@@ -29,3 +29,15 @@ spec:
   ref:
     branch: main
   url: https://github.com/mvaldes14/task-manager
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: eventbus-repository
+spec:
+  interval: 30m
+  ref:
+    branch: main
+  url: https://github.com/mvaldes14/eventbus
+  secretRef:
+    name: github-source-secret

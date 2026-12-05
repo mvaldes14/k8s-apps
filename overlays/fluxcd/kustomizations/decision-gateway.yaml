@@ -10,6 +10,5 @@ spec:
   path: "./overlays/decision-gateway"
   prune: true
   timeout: 5m
-  # The Application references project "homelab", which argo-flux creates.
   dependsOn:
-    - name: argo-flux
+    - name: external-secrets-flux

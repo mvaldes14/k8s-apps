@@ -59,9 +59,6 @@ data:
     - hostname: chi.mvaldes.dev
       service: http://quinela.chi
 
-    - hostname: argo.mvaldes.dev
-      service: http://argocd-server.argocd
-
     - hostname: tkd.mvaldes.dev
       service: http://frontend.chi
 
