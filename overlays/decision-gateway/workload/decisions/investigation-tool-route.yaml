@@ -1,0 +1,72 @@
+schemaVersion: v1alpha1
+metadata:
+  name: investigation-tool-route
+  version: v1
+spec:
+  description: Select the best approved first tool for a NERV investigation
+  input:
+    type: object
+    additionalProperties: false
+    required: [question, source, action, available_tools]
+    properties:
+      question:
+        type: string
+        minLength: 1
+        maxLength: 4000
+      source:
+        type: string
+        minLength: 1
+        maxLength: 100
+      action:
+        type: string
+        minLength: 1
+        maxLength: 100
+      target:
+        type: object
+        additionalProperties: false
+        properties:
+          namespace:
+            type: string
+            maxLength: 253
+          kind:
+            type: string
+            maxLength: 100
+          name:
+            type: string
+            maxLength: 253
+          container:
+            type: string
+            maxLength: 253
+      available_tools:
+        type: array
+        minItems: 1
+        maxItems: 100
+        items:
+          type: string
+          minLength: 1
+          maxLength: 200
+  decisions:
+    tool:
+      type: choice
+      instruction: Select the single best first investigation tool for the question and optional target. Select a named tool only when it appears in available_tools. Select auto when no single tool should be forced or when the relevant tool is unavailable.
+      options:
+        auto: Let the investigation agent choose tools without forcing the first call
+        get_cluster_health: Inspect broad current Kubernetes cluster health
+        get_resource_utilization: Measure current Pod CPU and memory usage
+        list_workloads: Discover or count Pods and workload resources
+        describe_resource: Inspect one exact Kubernetes resource
+        list_events: Read events for one exact Kubernetes resource
+        get_pod_logs: Read current logs for one exact Pod
+        get_previous_pod_logs: Read previous-container logs for one exact Pod
+        get_owner_chain: Resolve a Pod to its owning workload
+        get_node: Inspect one exact Node
+        list_flux_resources: Discover Flux reconciliation resources
+        describe_flux_resource: Inspect one exact Flux reconciliation resource
+        list_warning_events: Discover recent Kubernetes Warning events
+        get_service_dependencies: Trace one Service to endpoints and backend Pods
+  routing:
+    primary: laya
+    fallback: clef
+    timeout: 5s
+  review:
+    enabled: false
