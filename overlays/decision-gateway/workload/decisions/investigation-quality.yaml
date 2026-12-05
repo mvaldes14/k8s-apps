@@ -1,0 +1,100 @@
+schemaVersion: v1alpha1
+metadata:
+  name: investigation-quality
+  version: v1
+spec:
+  description: Validate whether a NERV investigation candidate is grounded, conclusive, and useful
+  input:
+    type: object
+    additionalProperties: false
+    required:
+      - question
+      - source
+      - action
+      - answer
+      - confidence
+      - uncertainty
+      - recommended_action
+      - evidence_used
+      - tools_used
+      - evidence
+    properties:
+      question:
+        type: string
+        minLength: 1
+        maxLength: 4000
+      source:
+        type: string
+        minLength: 1
+        maxLength: 100
+      action:
+        type: string
+        minLength: 1
+        maxLength: 100
+      answer:
+        type: string
+        minLength: 1
+        maxLength: 4000
+      confidence:
+        type: string
+        enum: [low, medium, high, unknown]
+      uncertainty:
+        type: array
+        maxItems: 12
+        items:
+          type: string
+          maxLength: 500
+      recommended_action:
+        type: string
+        minLength: 1
+        maxLength: 2000
+      evidence_used:
+        type: array
+        maxItems: 24
+        items:
+          type: string
+          maxLength: 200
+      tools_used:
+        type: array
+        maxItems: 50
+        items:
+          type: string
+          maxLength: 200
+      evidence:
+        type: array
+        maxItems: 50
+        items:
+          type: object
+          additionalProperties: false
+          required: [source, summary]
+          properties:
+            source:
+              type: string
+              minLength: 1
+              maxLength: 200
+            summary:
+              type: string
+              maxLength: 32768
+  decisions:
+    verdict:
+      type: choice
+      instruction: Accept only when the candidate directly answers the question with a concrete conclusion grounded in its executed evidence and gives an action appropriate to its uncertainty. Otherwise retry.
+      options:
+        accept: Candidate is grounded, conclusive, and operationally useful
+        retry: Candidate needs more evidence or a better synthesis
+    gap:
+      type: choice
+      instruction: Select the primary quality gap. Select none only when verdict is accept.
+      options:
+        none: No material quality gap
+        insufficient_evidence: Executed evidence is missing or too weak for the conclusion
+        no_conclusion: Candidate describes planned investigation instead of a finding
+        unsupported_claim: Candidate makes claims not supported by cited evidence
+        weak_action: Recommended action is vague or inconsistent with evidence
+        unanswered_question: Candidate does not directly answer the supplied question
+  routing:
+    primary: laya
+    fallback: clef
+    timeout: 5s
+  review:
+    enabled: false

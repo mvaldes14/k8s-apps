@@ -11,6 +11,8 @@ configMapGenerator:
     files:
       - alert-disposition.yaml=decisions/alert-disposition.yaml
       - incident-triage.yaml=decisions/incident-triage.yaml
+      - investigation-quality.yaml=decisions/investigation-quality.yaml
+      - investigation-tool-route.yaml=decisions/investigation-tool-route.yaml
       - task-triage.yaml=decisions/task-triage.yaml
 
 patches:
