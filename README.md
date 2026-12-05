@@ -22,11 +22,11 @@ Most existing apps still need `namespace:` because their workload manifests omit
 it. ExternalSecrets are local, complete manifests with explicit namespaces; no
 shared secret base or identity patches are needed.
 
-Flux automatically discovers manifests for `overlays/argo/`,
-`overlays/external-secrets/`, `overlays/cert-manager/config/`, and
-`overlays/fluxcd/`. Do not place Helm values, patches, archived manifests, or other
-non-resource YAML under a plain-manifest reconciliation path. Discovery is
-recursive; retained child Kustomizations bound what gets included.
+Flux automatically discovers manifests for `overlays/external-secrets/`,
+`overlays/cert-manager/config/`, and `overlays/fluxcd/`. Do not place Helm values,
+patches, archived manifests, or other non-resource YAML under a plain-manifest
+reconciliation path. Discovery is recursive; retained child Kustomizations bound
+what gets included.
 
 ## How Flux is wired
 
@@ -36,8 +36,8 @@ Kustomizations; each child retains namespace assignment and explicit inclusion:
 
 | Directory | Contents |
 | --- | --- |
-| `sources/` | `GitRepository` (homelab, bot, td), OCI/Helm sources, the GitHub auth secret |
-| `kustomizations/` | one Flux `Kustomization` per app, all pointing at `./overlays/<app>` |
+| `sources/` | `GitRepository` (homelab, bot, td, eventbus), OCI/Helm sources, the GitHub auth secret |
+| `kustomizations/` | one Flux `Kustomization` per app; Event Bus points at its external `deploy` source |
 | `notifications/` | Gotify provider (generic webhook) + alert on reconciliation failures |
 | `images/` | `ImageRepository` / `ImagePolicy` / `ImageUpdateAutomation` |
 
@@ -55,11 +55,12 @@ Use Flux-aware builds rather than `kubectl apply -k overlays/fluxcd`: the root n
 longer contains a checked-in Kustomize configuration.
 
 App Kustomizations generally use `interval: 30m`, `prune: true`,
-`sourceRef: homelab-repository`, and a per-app timeout. Six use `dependsOn`:
+`sourceRef: homelab-repository`, and a per-app timeout. Five use `dependsOn`:
 `cert-manager-config-flux` → `cert-manager-flux`, `redpanda-cluster-flux` →
-`redpanda-operator-flux`, both `decision-gateway-flux` and `event-bus-flux` →
-`argo-flux`, plus Loom and NERV's platform dependencies. These resources and
-relationships remain unchanged.
+`redpanda-operator-flux`, `decision-gateway-flux` → `external-secrets-flux`,
+and Loom and NERV's platform dependencies. Event Bus uses its own authenticated
+`eventbus-repository` source. These resources and relationships are reconciled by
+Flux.
 
 ### Image automation
 
@@ -100,8 +101,8 @@ Only CRD *definitions* live here. Cilium's `CiliumLoadBalancerIPPool` and
 - **redis** — cache
 - **clickhouse** — ClickHouse cluster for SigNoz
 - **redpanda** — operator + cluster
-- **event-bus** — Argo `Application` pointing at the eventbus repo
-- **decision-gateway** — Argo `Application` pointing at the Decision Gateway Kubernetes manifests
+- **event-bus** — Flux Kustomization sourced from the private eventbus repo
+- **decision-gateway** — Flux Kustomization for the Decision Gateway workload
 - **garage** — S3-compatible object storage
 
 ### Observability
@@ -113,7 +114,6 @@ Only CRD *definitions* live here. Cilium's `CiliumLoadBalancerIPPool` and
 - **paperless** — document management
 
 ### Apps & Tools
-- **argo** — Argo CD (projects, repositories)
 - **atlantis** — Terraform PR automation
 - **atuin** — shell history sync
 - **authentik** — SSO / identity provider
@@ -171,7 +171,7 @@ actions; no Python, kubeconfig, or cluster access is needed.
 flux build kustomization fluxcd-flux --namespace flux-system \
   --path ./overlays/fluxcd \
   --kustomization-file ./overlays/fluxcd/root-kustomization.yaml \
-  --dry-run --in-memory-build --recursive \
+  --dry-run --in-memory-build \
   --local-sources "GitRepository/flux-system/homelab-repository=$PWD" \
   > /dev/null
 
@@ -182,9 +182,10 @@ kustomize build overlays/redis > /dev/null
 
 Flux follows the Kustomization resources emitted by the root, automatically
 generating Kustomize configuration where needed. Existing child resource lists
-and namespace transforms still apply. Argo-managed workloads are intentionally
-not built separately because Argo is being retired; Flux-managed Argo controller
-and Application manifests remain covered until removed from reconciliation.
+and namespace transforms still apply. Decision Gateway is built through its
+Flux-managed parent; Event Bus is sourced from its private GitRepository at
+reconcile time. The offline CI build does not recursively render private external
+sources.
 
 CI checks rendering, not semantic equivalence against a previous revision,
 cross-path ownership, SOPS decryption, Helm chart rendering, or live schema and

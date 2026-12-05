@@ -27,11 +27,10 @@ jobs:
           flux build kustomization fluxcd-flux --namespace flux-system \
             --path ./overlays/fluxcd \
             --kustomization-file ./overlays/fluxcd/root-kustomization.yaml \
-            --dry-run --in-memory-build --recursive \
+            --dry-run --in-memory-build \
             --local-sources "GitRepository/flux-system/homelab-repository=$PWD" \
             > /dev/null
       - name: Build apps outside the Flux root
-        # Argo-managed workloads are intentionally omitted: Argo is being retired.
         run: |
           kustomize build overlays/agentgateway > /dev/null
           kustomize build overlays/redis > /dev/null

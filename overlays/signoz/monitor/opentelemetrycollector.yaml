@@ -70,8 +70,6 @@ spec:
             method: GET
           - endpoint: https://auth.mvaldes.dev
             method: GET
-          - endpoint: https://argo.mvaldes.dev
-            method: GET
           - endpoint: https://s3ui.int.mvaldes.dev
             method: GET
           - endpoint: https://hoa.int.mvaldes.dev

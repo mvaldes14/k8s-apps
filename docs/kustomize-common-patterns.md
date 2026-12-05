@@ -32,7 +32,6 @@ at `7300c67`, not a live-cluster inventory. No cluster changes were applied.
 
   | Path | Why automatic discovery is safe |
   | --- | --- |
-  | `overlays/argo` | All five local YAML files are intended resources with explicit namespaces where needed; no child workload/values directories. |
   | `overlays/external-secrets` | All three local files are intended resources; no extra YAML or nested reconciliation boundary. |
   | `overlays/cert-manager/config` | All four files are intended resources; namespaces remain explicit. The parent still excludes this separately reconciled directory. |
   | `overlays/fluxcd` | Discovers the root Flux resource plus four retained child Kustomizations. Children still apply namespace assignment and their exact resource lists. |
@@ -55,7 +54,7 @@ containing `kustomization.yaml`.
 | `overlays/arrs/ingress` | 1 | Assigns namespace `arr`. |
 | `overlays/redpanda/operator`, `overlays/redpanda/cluster` | 2 | Namespace assignment; preserve independent operator/cluster reconciliation and dependency. |
 | `overlays/fluxcd/images`, `sources`, `notifications`, `kustomizations` | 4 | Namespace assignment to `flux-system`. Explicit inclusion in `kustomizations` also preserves exclusion of `agentgateway.yaml`. |
-| `overlays/decision-gateway`, `overlays/event-bus` | 2 | Assign namespace `argocd` to Applications. Decision Gateway also excludes its Argo-managed workload subtree. |
+| `overlays/decision-gateway` | 1 | Retains workload boundary and includes the Flux-managed Decision Gateway subtree. |
 | `overlays/signoz` | 1 | Namespace assignment, including resources in its `monitor` child. |
 | `overlays/decision-gateway/workload` | 1 | Namespace assignment, upstream remote resources, ConfigMap generator, Deployment transformation, and deletion of upstream default definitions. `decisions/*.yaml` are generator input, not Kubernetes resources. |
 | `overlays/arrs/{bazarr,flaresolverr,prowlarr,radarr,readarr,sonarr,transmission}` | 7 | Name prefixes and actual Deployment/Service transformations against `arrs/base`. Not identity-only ExternalSecret wrappers. |
@@ -74,9 +73,9 @@ Kustomization counts would expand the scope and risk changing workloads.
   pull `config/` into controller reconciliation and bypass its `dependsOn`
   boundary. Keeping the parent is required even though its file only lists
   resources.
-- **Do not auto-discover `decision-gateway/`:** that would include workload
-  resources owned by Argo. Its workload's patch and decision-input YAML must
-  not be treated as standalone manifests either.
+- **Do not auto-discover `decision-gateway/`:** its workload's patch and
+  decision-input YAML must not be treated as standalone manifests. The parent
+  Kustomization explicitly includes `workload/`.
 - **Keep Flux child resource lists:** `agentgateway.yaml` exists but is excluded
   from `overlays/fluxcd/kustomizations/kustomization.yaml`. The app is built as a
   supplemental validation target; this refactor does not activate that resource.
@@ -91,7 +90,7 @@ Kustomization counts would expand the scope and risk changing workloads.
 - **Plain directories must stay manifest-only:** adding Helm values, patches,
   sample YAML, or an unrelated subdirectory can change discovery or fail builds.
   Use an explicit resource list when selective inclusion becomes necessary.
-- **Mutable remote input:** Decision Gateway's Argo workload imports upstream
+- **Mutable remote input:** Decision Gateway's Flux workload imports upstream
   `main`. The before/after outputs matched in this run. Future differences must
   be investigated, not normalized away. No upstream ref was changed here.
 
@@ -148,8 +147,8 @@ only found Kustomizations and echoed failures without failing the shell.
 actions, then runs Flux's recursive offline build with a local source mapping.
 AgentGateway and Redis, outside the root reconciliation graph, have two explicit
 Kustomize build commands. No custom Python, PyYAML dependency, or validator tests
-remain. Argo-managed workloads are intentionally skipped in ongoing CI because
-Argo is being retired; their existing manifests remain unchanged.
+remain. Decision Gateway and Event Bus are now Flux-managed; their workload manifests
+are included through their Flux reconciliation paths.
 
 This is render validation, not ongoing before/after equivalence, cross-path
 ownership, decryption, or live-schema validation. See the README for the exact
