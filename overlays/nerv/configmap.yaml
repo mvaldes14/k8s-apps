@@ -37,7 +37,7 @@ data:
   NERV_DECISION_NAME: "alert-disposition"
   NERV_DECISION_VERSION: "v1"
   NERV_QUALITY_DECISION_NAME: "investigation-quality"
-  NERV_QUALITY_DECISION_VERSION: "v2"
+  NERV_QUALITY_DECISION_VERSION: "v3"
   NERV_TOOL_ROUTE_DECISION_NAME: "investigation-tool-route"
   NERV_TOOL_ROUTE_DECISION_VERSION: "v1"
   NERV_GOTIFY_URL: "http://gotify-svc.gotify.svc.cluster.local"
