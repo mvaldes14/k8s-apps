@@ -20,7 +20,7 @@ spec:
         fsGroup: 1000
       containers:
         - name: authentik-server
-          image: ghcr.io/goauthentik/server:2026.8
+          image: ghcr.io/goauthentik/server:2026.11
           args: ["server"]
           env:
             - name: AUTHENTIK_POSTGRESQL__HOST
@@ -126,7 +126,7 @@ spec:
         fsGroup: 1000
       containers:
         - name: authentik-worker
-          image: ghcr.io/goauthentik/server:2026.8.7
+          image: ghcr.io/goauthentik/server:2026.11.0
           args: ["worker"]
           env:
             - name: AUTHENTIK_POSTGRESQL__HOST
