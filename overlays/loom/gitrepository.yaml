@@ -6,4 +6,4 @@ spec:
   interval: 1h
   url: https://github.com/ClickHouse/loom.git
   ref:
-    commit: 47b479dcdae4c089aef2690428fa4c9a8f54554c
+    commit: 1379755bfd3c74bb420ca2f5dfa7df83aadf659f
