@@ -130,7 +130,7 @@ spec:
       image:
         registry: docker.io
         repository: clickhouse/clickhouse-server
-        tag: 25.12.5.44
+        tag: 25.12.11.4
         pullPolicy: IfNotPresent
       imagePullSecrets: []
       podAnnotations:
