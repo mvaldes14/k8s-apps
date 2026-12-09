@@ -6,6 +6,7 @@ spec:
   cluster:
     clusterRef:
       name: redpanda
+  interval: 1m
   partitions: 3
   replicationFactor: 1
   additionalConfig:
@@ -20,6 +21,7 @@ spec:
   cluster:
     clusterRef:
       name: redpanda
+  interval: 1m
   partitions: 3
   replicationFactor: 1
   additionalConfig:
@@ -34,6 +36,7 @@ spec:
   cluster:
     clusterRef:
       name: redpanda
+  interval: 1m
   partitions: 3
   replicationFactor: 1
   additionalConfig:
@@ -48,6 +51,7 @@ spec:
   cluster:
     clusterRef:
       name: redpanda
+  interval: 1m
   partitions: 3
   replicationFactor: 1
   additionalConfig:
@@ -63,6 +67,7 @@ spec:
   cluster:
     clusterRef:
       name: redpanda
+  interval: 1m
   partitions: 3
   replicationFactor: 1
   additionalConfig:
@@ -78,6 +83,7 @@ spec:
   cluster:
     clusterRef:
       name: redpanda
+  interval: 1m
   partitions: 3
   replicationFactor: 1
   additionalConfig:
