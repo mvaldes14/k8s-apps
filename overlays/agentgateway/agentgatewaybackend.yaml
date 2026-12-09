@@ -6,7 +6,7 @@ spec:
   ai:
     provider:
       bedrock:
-        model: us.amazon.ergo-1.0
+        model: deepseek.v3.2
         region: us-east-1
   policies:
     auth:
