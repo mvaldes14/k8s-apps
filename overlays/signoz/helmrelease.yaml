@@ -714,7 +714,7 @@ spec:
               receivers: [signozmeter]
               processors: [batch/meter]
               exporters: [signozclickhousemeter]
-            audit:
+            logs/audit:
               receivers: [kafka/audit]
               processors: [batch]
               exporters: [signozclickhouseaudit]
