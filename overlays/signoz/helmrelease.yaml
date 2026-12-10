@@ -63,6 +63,48 @@ spec:
     nameOverride:
     fullnameOverride:
     clusterName:
+    zookeeper:
+      enabled: true
+      podAnnotations:
+        signoz.io/scrape: "true"
+        signoz.io/port: "9141"
+        signoz.io/path: "/metrics"
+      metrics:
+        enabled: true
+      logLevel: INFO
+      jvmFlags: "-Dzookeeper.forceSync=no"
+      livenessProbe:
+        enabled: false
+      readinessProbe:
+        enabled: false
+      customLivenessProbe:
+        exec:
+          command: ['/bin/bash', '-c', 'curl -s -m 2 http://localhost:8080/commands/ruok | grep ruok']
+        initialDelaySeconds: 30
+        periodSeconds: 10
+        timeoutSeconds: 5
+        successThreshold: 1
+        failureThreshold: 6
+      customReadinessProbe:
+        exec:
+          command: ['/bin/bash', '-c', 'curl -s -m 2 http://localhost:8080/commands/ruok | grep error | grep null']
+        initialDelaySeconds: 5
+        periodSeconds: 10
+        timeoutSeconds: 5
+        successThreshold: 1
+        failureThreshold: 6
+      image:
+        registry: *GLOBAL_IMAGE_REGISTRY
+        repository: signoz/zookeeper
+        tag: 3.7.1
+      replicaCount: 1
+      namespaceOverride: ""
+      resources:
+        requests:
+          memory: 1000Mi
+          cpu: 400m
+        limits:
+          memory: 12Gi
     clickhouse:
       enabled: true
       podDistribution:
@@ -75,48 +117,6 @@ spec:
         topologyKey: kubernetes.io/hostname
       startupProbe:
         failureThreshold: 180
-      zookeeper:
-        enabled: true
-        podAnnotations:
-          signoz.io/scrape: "true"
-          signoz.io/port: "9141"
-          signoz.io/path: "/metrics"
-        metrics:
-          enabled: true
-        logLevel: INFO
-        jvmFlags: "-Dzookeeper.forceSync=no"
-        livenessProbe:
-          enabled: false
-        readinessProbe:
-          enabled: false
-        customLivenessProbe:
-          exec:
-            command: ['/bin/bash', '-c', 'curl -s -m 2 http://localhost:8080/commands/ruok | grep ruok']
-          initialDelaySeconds: 30
-          periodSeconds: 10
-          timeoutSeconds: 5
-          successThreshold: 1
-          failureThreshold: 6
-        customReadinessProbe:
-          exec:
-            command: ['/bin/bash', '-c', 'curl -s -m 2 http://localhost:8080/commands/ruok | grep error | grep null']
-          initialDelaySeconds: 5
-          periodSeconds: 10
-          timeoutSeconds: 5
-          successThreshold: 1
-          failureThreshold: 6
-        image:
-          registry: *GLOBAL_IMAGE_REGISTRY
-          repository: signoz/zookeeper
-          tag: 3.7.1
-        replicaCount: 1
-        namespaceOverride: ""
-        resources:
-          requests:
-            memory: 1000Mi
-            cpu: 400m
-          limits:
-            memory: 12Gi
       namespace: ""
       nameOverride: ""
       fullnameOverride: ""
@@ -128,14 +128,14 @@ spec:
       user: admin
       password: 27ff0399-0d3a-4bd8-919d-17c2181e6fb9
       image:
-        registry: docker.io
-        repository: clickhouse/clickhouse-server
+        repository: docker.io/clickhouse/clickhouse-server
         tag: 25.12.11.4
         pullPolicy: IfNotPresent
       imagePullSecrets: []
-      podAnnotations:
-        signoz.io/scrape: 'true'
-        signoz.io/port: '9363'
+      pod:
+        annotations:
+          signoz.io/scrape: 'true'
+          signoz.io/port: '9363'
       serviceAccount:
         create: true
         annotations: {}
@@ -156,8 +156,7 @@ spec:
         requests:
           cpu: 100m
           memory: 200Mi
-      securityContext:
-        enabled: true
+      podSecurityContext:
         runAsUser: 101
         runAsGroup: 101
         fsGroup: 101
@@ -176,11 +175,11 @@ spec:
         accessModes:
           - ReadWriteOnce
         size: 50Gi
-      additionalVolumes:
+      extraVolumes:
         - name: cold-storage
           persistentVolumeClaim:
             claimName: signoz-clickhouse-cold
-      additionalVolumeMounts:
+      extraVolumeMounts:
         - name: cold-storage
           mountPath: /var/lib/clickhouse-cold
       profiles: {}
@@ -191,45 +190,6 @@ spec:
         admin/secondary_indices_enable_bulk_filtering: "0"
         default/query_plan_max_limit_for_lazy_materialization: "0"
         admin/query_plan_max_limit_for_lazy_materialization: "0"
-      initContainers:
-        enabled: true
-        udf:
-          enabled: true
-          image:
-            registry: docker.io
-            repository: alpine
-            tag: 3.18.2
-            pullPolicy: IfNotPresent
-          command:
-            - sh
-            - -c
-            - |
-              set -e
-              version="v0.0.1"
-              node_os=$(uname -s | tr '[:upper:]' '[:lower:]')
-              node_arch=$(uname -m | sed s/aarch64/arm64/ | sed s/x86_64/amd64/)
-              echo "Fetching histogram-binary for ${node_os}/${node_arch}"
-              cd /tmp
-              wget -O histogram-quantile.tar.gz "https://github.com/SigNoz/signoz/releases/download/histogram-quantile%2F${version}/histogram-quantile_${node_os}_${node_arch}.tar.gz"
-              tar -xzf histogram-quantile.tar.gz
-              chmod +x histogram-quantile
-              mv histogram-quantile /var/lib/clickhouse/user_scripts/histogramQuantile
-              echo "histogram-quantile installed successfully"
-        init:
-          enabled: false
-          image:
-            registry: docker.io
-            repository: busybox
-            tag: 1.35
-            pullPolicy: IfNotPresent
-          command:
-            - /bin/sh
-            - -c
-            - |
-              set -e
-              until curl -s -o /dev/null http://signoz-clickhouse:8123/
-              do sleep 1
-              done
       layout:
         shardsCount: 1
         replicasCount: 2
@@ -341,88 +301,11 @@ spec:
             </query_metric_log>
           </clickhouse>
       installCustomStorageClass: false
-      clickhouseOperator:
-        name: operator
-        version: 0.21.2
-        image:
-          registry: docker.io
-          repository: altinity/clickhouse-operator
-          tag: 0.21.2
-          pullPolicy: IfNotPresent
-        imagePullSecrets: []
-        serviceAccount:
-          create: true
-          annotations: {}
-          name:
-        logger:
-          level: information
-          size: 1000M
-          count: 10
-          console: 1
-        queryLog:
-          ttl: 30
-          flushInterval: 7500
-        partLog:
-          ttl: 30
-          flushInterval: 7500
-        traceLog:
-          ttl: 7
-          flushInterval: 7500
-        asynchronousInsertLog:
-          ttl: 7
-          flushInterval: 7500
-        asynchronousMetricLog:
-          ttl: 30
-          flushInterval: 7500
-        backupLog:
-          ttl: 7
-          flushInterval: 7500
-        blobStorageLog:
-          ttl: 30
-          flushInterval: 7500
-        crashLog:
-          ttl: 30
-          flushInterval: 7500
-        metricLog:
-          ttl: 30
-          flushInterval: 7500
-        queryThreadLog:
-          ttl: 7
-          flushInterval: 7500
-        queryViewsLog:
-          ttl: 15
-          flushInterval: 7500
-        sessionLog:
-          ttl: 30
-          flushInterval: 7500
-        zookeeperLog:
-          ttl: 30
-          flushInterval: 7500
-        processorsProfileLog:
-          ttl: 7
-          flushInterval: 7500
-        podAnnotations:
-          signoz.io/port: '8888'
-          signoz.io/scrape: 'true'
-        nodeSelector: {}
-        metricsExporter:
-          name: metrics-exporter
-          service:
-            annotations: {}
-            type: ClusterIP
-            port: 8888
-          image:
-            registry: docker.io
-            repository: altinity/metrics-exporter
-            tag: 0.21.2
-            pullPolicy: IfNotPresent
-    externalClickhouse:
     signoz:
       name: "signoz"
       replicaCount: 1
       image:
-        registry: docker.io
-        repository: signoz/signoz
+        repository: docker.io/signoz/signoz
         pullPolicy: IfNotPresent
       imagePullSecrets: []
       serviceAccount:
@@ -495,18 +378,18 @@ spec:
       additionalVolumeMounts: []
       additionalVolumes: []
       livenessProbe:
-        enabled: true
-        port: http
-        path: /api/v1/health
+        httpGet:
+          port: http
+          path: /api/v1/health
         initialDelaySeconds: 5
         periodSeconds: 10
         timeoutSeconds: 5
         failureThreshold: 6
         successThreshold: 1
       readinessProbe:
-        enabled: true
-        port: http
-        path: /api/v1/health?live=1
+        httpGet:
+          port: http
+          path: /api/v1/health?live=1
         initialDelaySeconds: 5
         periodSeconds: 10
         timeoutSeconds: 5
@@ -558,9 +441,10 @@ spec:
       service:
         type: ClusterIP
       annotations:
-      podAnnotations:
-        signoz.io/scrape: 'true'
-        signoz.io/port: '8888'
+      pod:
+        annotations:
+          signoz.io/scrape: 'true'
+          signoz.io/port: '8888'
       podLabels: {}
       additionalEnvs: {}
       lowCardinalityExceptionGrouping: false
@@ -610,18 +494,18 @@ spec:
           nodePort:
           protocol: TCP
       livenessProbe:
-        enabled: true
-        port: 13133
-        path: /
+        httpGet:
+          port: 13133
+          path: /
         initialDelaySeconds: 5
         periodSeconds: 10
         timeoutSeconds: 5
         failureThreshold: 6
         successThreshold: 1
       readinessProbe:
-        enabled: true
-        port: 13133
-        path: /
+        httpGet:
+          port: 13133
+          path: /
         initialDelaySeconds: 5
         periodSeconds: 10
         timeoutSeconds: 5
