@@ -534,7 +534,7 @@ spec:
           kafka/audit:
             brokers: redpanda.redpanda.svc.cluster.local:9093
             group_id: default-otel-collector-audit
-            traces:
+            logs:
               topics: audit
           otlp:
             protocols:
