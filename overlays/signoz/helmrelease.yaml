@@ -618,10 +618,6 @@ spec:
             endpoint: 0.0.0.0:13133
           pprof:
             endpoint: localhost:1777
-          basicauth/grafana_cloud:
-            client_auth:
-              username: ${env:GRAFANA_CLOUD_INSTANCE_ID}
-              password: ${env:GRAFANA_CLOUD_API_TOKEN}
         exporters:
           signozclickhouseaudit:
             dsn: tcp://${env:CLICKHOUSE_USER}:${env:CLICKHOUSE_PASSWORD}@${env:CLICKHOUSE_HOST}:${env:CLICKHOUSE_PORT}/signoz_audit?compress=true
@@ -673,14 +669,6 @@ spec:
             endpoint: tempo.grafana.svc.cluster.local:4317
             tls:
               insecure: true
-            retry_on_failure:
-              enabled: true
-            sending_queue:
-              enabled: true
-          otlphttp/grafana_cloud:
-            endpoint: ${env:GRAFANA_CLOUD_OTLP_ENDPOINT}
-            auth:
-              authenticator: basicauth/grafana_cloud
             retry_on_failure:
               enabled: true
             sending_queue:
