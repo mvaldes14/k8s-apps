@@ -687,37 +687,59 @@ spec:
           extensions: [health_check, pprof, basicauth/grafana_cloud]
           pipelines:
             traces:
-              receivers: [otlp]
-              processors: [signozspanmetrics/delta, signozspanmapper, signozllmpricing, k8sattributes, resource/cluster, batch]
+              receivers:
+                - otlp
+              processors:
+                - signozspanmetrics/delta
+                - signozspanmapper
+                - signozllmpricing
+                - k8sattributes
+                - resource/cluster
+                - batch
               exporters:
                 - clickhousetraces
                 - metadataexporter
                 - signozmeter
                 - otlp/tempo
             metrics:
-              receivers: [otlp, k8s_cluster]
-              processors: [k8sattributes, resource/cluster, batch]
+              receivers:
+                - otlp
+                - k8s_cluster
+              processors:
+                - k8sattributes
+                - resource/cluster
+                - batch
               exporters:
                 - metadataexporter
                 - signozclickhousemetrics
                 - signozmeter
                 - prometheusremotewrite/mimir
             logs:
-              receivers: [otlp]
-              processors: [k8sattributes, resource/cluster, batch]
+              receivers:
+                - otlp
+              processors:
+                - k8sattributes
+                - resource/cluster
+                - batch
               exporters:
                 - clickhouselogsexporter
                 - metadataexporter
                 - signozmeter
                 - otlphttp/loki
             metrics/meter:
-              receivers: [signozmeter]
-              processors: [batch/meter]
-              exporters: [signozclickhousemeter]
+              receivers:
+                - signozmeter
+              processors:
+                - batch/meter
+              exporters:
+                - signozclickhousemeter
             logs/audit:
-              receivers: [kafka/audit]
-              processors: [batch]
-              exporters: [signozclickhouseaudit]
+              receivers:
+                - kafka/audit
+              processors:
+                - batch
+              exporters:
+                - signozclickhouseaudit
     postgresql:
       enabled: false
     signoz-otel-gateway:
@@ -945,10 +967,15 @@ spec:
               encoding: json
           pipelines:
             traces:
-              exporters: [otlphttp]
+              exporters:
+                - otlphttp
             metrics:
-              exporters: [otlphttp, otlp/clickhouse]
+              exporters:
+                - otlphttp
+                - otlp/clickhouse
             logs:
-              exporters: [otlphttp, otlp/clickhouse]
+              exporters:
+                - otlphttp
+                - otlp/clickhouse
     otelDeployment:
       enabled: false

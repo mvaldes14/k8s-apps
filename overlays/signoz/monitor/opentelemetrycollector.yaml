@@ -221,25 +221,50 @@ spec:
     service:
       pipelines:
         metrics/site-monitoring:
-          receivers: [httpcheck]
-          processors: [resource/site-monitoring, batch]
-          exporters: [otlp, prometheusremotewrite/mimir]
+          receivers:
+            - httpcheck
+          processors:
+            - resource/site-monitoring
+            - batch
+          exporters:
+            - otlp
+            - prometheusremotewrite/mimir
         metrics/scrape:
-          receivers: [prometheus]
-          processors: [resource/common, batch]
-          exporters: [otlp, prometheusremotewrite/mimir]
+          receivers:
+            - prometheus
+          processors:
+            - resource/common
+            - batch
+          exporters:
+            - otlp
+            - prometheusremotewrite/mimir
         metrics/kafka:
-          receivers: [kafka/metrics]
-          processors: [resource/common, batch]
-          exporters: [otlp, prometheusremotewrite/mimir]
+          receivers:
+            - kafka/metrics
+          processors:
+            - resource/common
+            - batch
+          exporters:
+            - otlp
+            - prometheusremotewrite/mimir
         logs:
-          receivers: [kafka/logs]
-          processors: [resource/common, batch]
-          exporters: [otlp, otlphttp/loki]
+          receivers:
+            - kafka/logs
+          processors:
+            - resource/common
+            - batch
+          exporters:
+            - otlp
+            - otlphttp/loki
         traces:
-          receivers: [kafka/traces]
-          processors: [resource/common, batch]
-          exporters: [otlp, otlp/tempo]
+          receivers:
+            - kafka/traces
+          processors:
+            - resource/common
+            - batch
+          exporters:
+            - otlp
+            - otlp/tempo
       telemetry:
         logs:
           level: info
