@@ -20,40 +20,6 @@ spec:
         name: signoz-helm
       version: 1.0.1
   interval: 1m0s
-  postRenderers:
-    - kustomize:
-        patches:
-          - target:
-              group: apps
-              version: v1
-              kind: Deployment
-              name: signoz-signoz-helm-otel-collector
-            patch: |
-              apiVersion: apps/v1
-              kind: Deployment
-              metadata:
-                name: signoz-signoz-helm-otel-collector
-              spec:
-                template:
-                  spec:
-                    containers:
-                      - name: collector
-                        env:
-                          - name: GRAFANA_CLOUD_OTLP_ENDPOINT
-                            valueFrom:
-                              secretKeyRef:
-                                name: signoz-mcp-secrets
-                                key: GRAFANA_CLOUD_OTLP_ENDPOINT
-                          - name: GRAFANA_CLOUD_INSTANCE_ID
-                            valueFrom:
-                              secretKeyRef:
-                                name: signoz-mcp-secrets
-                                key: GRAFANA_CLOUD_INSTANCE_ID
-                          - name: GRAFANA_CLOUD_API_TOKEN
-                            valueFrom:
-                              secretKeyRef:
-                                name: signoz-mcp-secrets
-                                key: GRAFANA_CLOUD_API_TOKEN
   values:
     global:
       imageRegistry: &GLOBAL_IMAGE_REGISTRY null
@@ -332,6 +298,9 @@ spec:
         signoz_alertmanager_provider: signoz
         signoz_alertmanager_signoz_external__url: https://signoz.mvaldes.dev
         signoz_alertmanager_signoz_global_smtp__from: admin@mvaldes.dev
+        signoz_auditor_provider: kafka
+        signoz_auditor_kafka_brokers: redpanda.redpanda.svc.cluster.local:9093
+        signoz_auditor_kafka_topic: audit
         signoz_alertmanager_signoz_global_smtp__smarthost:
           valueFrom:
             secretKeyRef:
@@ -562,6 +531,11 @@ spec:
               - name: deployment.environment
               - name: host.name
         receivers:
+          kafka/audit:
+            brokers: redpanda.redpanda.svc.cluster.local:9093
+            group_id: default-otel-collector-audit
+            traces:
+              topics: audit
           otlp:
             protocols:
               grpc:
@@ -649,6 +623,11 @@ spec:
               username: ${env:GRAFANA_CLOUD_INSTANCE_ID}
               password: ${env:GRAFANA_CLOUD_API_TOKEN}
         exporters:
+          signozclickhouseaudit:
+            dsn: tcp://${env:CLICKHOUSE_USER}:${env:CLICKHOUSE_PASSWORD}@${env:CLICKHOUSE_HOST}:${env:CLICKHOUSE_PORT}/signoz_audit?compress=true
+            timeout: 45s
+            sending_queue:
+              enabled: false
           clickhousetraces:
             datasource: tcp://${env:CLICKHOUSE_USER}:${env:CLICKHOUSE_PASSWORD}@${env:CLICKHOUSE_HOST}:${env:CLICKHOUSE_PORT}/${env:CLICKHOUSE_TRACE_DATABASE}?compress=true
             low_cardinal_exception_grouping: ${env:LOW_CARDINAL_EXCEPTION_GROUPING}
@@ -727,7 +706,6 @@ spec:
                 - metadataexporter
                 - signozmeter
                 - otlp/tempo
-                # - otlphttp/grafana_cloud # Disabled: free environment limit reached.
             metrics:
               receivers: [otlp, k8s_cluster]
               processors: [k8sattributes, resource/cluster, batch]
@@ -736,7 +714,6 @@ spec:
                 - signozclickhousemetrics
                 - signozmeter
                 - prometheusremotewrite/mimir
-                # - otlphttp/grafana_cloud # Disabled: free environment limit reached.
             logs:
               receivers: [otlp]
               processors: [k8sattributes, resource/cluster, batch]
@@ -745,11 +722,14 @@ spec:
                 - metadataexporter
                 - signozmeter
                 - otlphttp/loki
-                # - otlphttp/grafana_cloud # Disabled: free environment limit reached.
             metrics/meter:
               receivers: [signozmeter]
               processors: [batch/meter]
               exporters: [signozclickhousemeter]
+            audit:
+              receivers: [kafka/audit]
+              processors: [batch]
+              exporters: [signozclickhouseaudit]
     postgresql:
       enabled: false
     signoz-otel-gateway:
