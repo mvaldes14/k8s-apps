@@ -22,8 +22,6 @@ data:
       endpoint: http://agentgateway-proxy.agentgateway.svc.cluster.local
       model: openai/gpt-6.2-sol
       fallback_model: ""
-      auth:
-        token_env: NERV_AGENTGATEWAY_TOKEN
 
     agent:
       max_rounds: 8

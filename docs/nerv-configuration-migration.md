@@ -8,7 +8,7 @@ Stakater Reloader is configured on the Deployment for `nerv-config` and `nerv-se
 
 ## Rollback
 
-Revert the configuration/deployment change in Git and allow Flux to reconcile the prior revision. Reloader will restart NERV with the restored ConfigMap. If an immediate rollback is needed, `kubectl rollout undo deployment/nerv -n nerv` can restore the previous ReplicaSet, but Flux may reconcile the current Git revision again; revert Git promptly as the durable rollback. No database migration is involved.
+A rollback must restore the Deployment and its matching ConfigMap together as one Git revision. Revert the configuration/deployment commit in Git and let Flux reconcile both resources; Reloader then restarts NERV with that matching config. Do not roll back only the Deployment or only the ConfigMap. `kubectl rollout undo` alone is not a complete rollback because the restored pod template may reference a ConfigMap that no longer exists or does not match. No database migration is involved.
 
 ## Removed obsolete settings
 
