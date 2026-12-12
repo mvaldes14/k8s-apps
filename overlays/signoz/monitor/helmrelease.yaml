@@ -18,7 +18,7 @@ spec:
       sourceRef:
         kind: HelmRepository
         name: cncf-helm
-      version: 0.16.5
+      version: 0.16.7
   interval: 1m0s
   values:
     config:
