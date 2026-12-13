@@ -92,11 +92,11 @@ spec:
          secretKeyRef:
            name: atlantis-secrets
            key: gh-webhook-secret
-       - name: ATLANTIS_AWS_ACCESS_KEY_ID
+       - name: AWS_ACCESS_KEY_ID
          secretKeyRef:
            name: atlantis-secrets
            key: AWS_ACCESS_KEY_ID
-       - name: ATLANTIS_AWS_SECRET_ACCESS_KEY
+       - name: AWS_SECRET_ACCESS_KEY
          secretKeyRef:
            name: atlantis-secrets
            key: AWS_SECRET_ACCESS_KEY
