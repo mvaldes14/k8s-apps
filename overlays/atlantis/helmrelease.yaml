@@ -14,6 +14,7 @@ spec:
       version: 7.9.0
   values:
     orgAllowlist: github.com/mvaldes14/terraform
+    defaultTFVersion: "1.17.3"
     ingress:
       enabled: false
     image:
