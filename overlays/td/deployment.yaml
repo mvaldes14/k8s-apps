@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: td
-          image: ghcr.io/mvaldes14/task-manager:20261211-205727@sha256:0cb699a897ea22ff8241373940e70724259144710d03c38fd84099026cbab36c # {"$imagepolicy": "flux-system:td-policy"}
+          image: ghcr.io/mvaldes14/task-manager:20261214-163009@sha256:b9b005e9a4fa41da813d4fa38148017c1083b8187c96e5db1e6713b856d45d2a # {"$imagepolicy": "flux-system:td-policy"}
           ports:
             - name: td-port
               containerPort: 3000
