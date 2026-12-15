@@ -197,27 +197,6 @@ spec:
         tls:
           insecure: true
 
-      prometheusremotewrite/mimir:
-        endpoint: http://grafana-mimir-gateway.grafana.svc.cluster.local/api/v1/push
-        retry_on_failure:
-          enabled: true
-
-      otlphttp/loki:
-        endpoint: http://loki-gateway.grafana.svc.cluster.local/otlp
-        retry_on_failure:
-          enabled: true
-        sending_queue:
-          enabled: true
-
-      otlp/tempo:
-        endpoint: tempo.grafana.svc.cluster.local:4317
-        tls:
-          insecure: true
-        retry_on_failure:
-          enabled: true
-        sending_queue:
-          enabled: true
-
     service:
       pipelines:
         metrics/site-monitoring:
@@ -228,7 +207,6 @@ spec:
             - batch
           exporters:
             - otlp
-            - prometheusremotewrite/mimir
         metrics/scrape:
           receivers:
             - prometheus
@@ -237,7 +215,6 @@ spec:
             - batch
           exporters:
             - otlp
-            - prometheusremotewrite/mimir
         metrics/kafka:
           receivers:
             - kafka/metrics
@@ -246,7 +223,6 @@ spec:
             - batch
           exporters:
             - otlp
-            - prometheusremotewrite/mimir
         logs:
           receivers:
             - kafka/logs
@@ -255,7 +231,6 @@ spec:
             - batch
           exporters:
             - otlp
-            - otlphttp/loki
         traces:
           receivers:
             - kafka/traces
@@ -264,7 +239,6 @@ spec:
             - batch
           exporters:
             - otlp
-            - otlp/tempo
       telemetry:
         logs:
           level: info
