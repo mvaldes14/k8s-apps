@@ -63,6 +63,7 @@ spec:
       LOOM_OTEL_EXPORTER_OTLP_ENDPOINT: http://signoz-signoz-helm-otel-collector.signoz.svc.cluster.local:4318
       LOOM_OTEL_ENVIRONMENT: homelab
       LOOM_LOG_FORMAT: json
+      LOOM_ADOPTION_TELEMETRY_ENABLED: "false"
 
     trustedProxies: 10.42.0.0/16
     webWorkers: "1"
