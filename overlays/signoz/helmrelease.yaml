@@ -655,24 +655,6 @@ spec:
             timeout: 45s
             sending_queue:
               enabled: false
-          prometheusremotewrite/mimir:
-            endpoint: http://grafana-mimir-gateway.grafana.svc.cluster.local/api/v1/push
-            retry_on_failure:
-              enabled: true
-          otlphttp/loki:
-            endpoint: http://loki-gateway.grafana.svc.cluster.local/otlp
-            retry_on_failure:
-              enabled: true
-            sending_queue:
-              enabled: true
-          otlp/tempo:
-            endpoint: tempo.grafana.svc.cluster.local:4317
-            tls:
-              insecure: true
-            retry_on_failure:
-              enabled: true
-            sending_queue:
-              enabled: true
         service:
           telemetry:
             logs:
@@ -700,7 +682,6 @@ spec:
                 - clickhousetraces
                 - metadataexporter
                 - signozmeter
-                - otlp/tempo
             metrics:
               receivers:
                 - otlp
@@ -713,7 +694,6 @@ spec:
                 - metadataexporter
                 - signozclickhousemetrics
                 - signozmeter
-                - prometheusremotewrite/mimir
             logs:
               receivers:
                 - otlp
@@ -725,7 +705,6 @@ spec:
                 - clickhouselogsexporter
                 - metadataexporter
                 - signozmeter
-                - otlphttp/loki
             metrics/meter:
               receivers:
                 - signozmeter
