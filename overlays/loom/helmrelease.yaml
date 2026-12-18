@@ -110,33 +110,8 @@ spec:
       port: 7777
 
     networkPolicy:
-      enabled: true
-      ingressFrom:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: kube-system
-      extraEgress:
-        - to:
-            - namespaceSelector:
-                matchLabels:
-                  kubernetes.io/metadata.name: clickhouse
-          ports:
-            - port: 8123
-              protocol: TCP
-        - to:
-            - namespaceSelector:
-                matchLabels:
-                  kubernetes.io/metadata.name: agentgateway
-          ports:
-            - port: 80
-              protocol: TCP
-        - to:
-            - namespaceSelector:
-                matchLabels:
-                  kubernetes.io/metadata.name: signoz
-          ports:
-            - port: 4318
-              protocol: TCP
+      enabled: false
+
   postRenderers:
     - kustomize:
         patches:
