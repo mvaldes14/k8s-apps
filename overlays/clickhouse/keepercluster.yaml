@@ -4,6 +4,10 @@ metadata:
   name: ck-keeper
 spec:
   replicas: 1
+  containerTemplate:
+    image:
+      repository: clickhouse/clickhouse-keeper   # or clickhouse/clickhouse-server, whichever the operator expects
+      tag: "26.8"
   podTemplate:
     nodeHostnameKey: kubernetes.io/hostname
   dataVolumeClaimSpec:
