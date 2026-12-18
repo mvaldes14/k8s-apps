@@ -92,7 +92,8 @@ data:
      servers:
        homelab:
          transport: streamable_http
-         url: https://agentgateway.int.mvaldes.dev/mcp
+         url: http://signoz-mcp.signoz:8000/mcp
+         insecure: true
          revision: read-only-v1
          tools:
            allow: [signoz_query_metrics, signoz_search_logs, signoz_search_traces]
