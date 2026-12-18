@@ -90,9 +90,9 @@ data:
     mcp:
      enabled: true
      servers:
-       homelab:
+       signoz:
          transport: streamable_http
-         url: http://signoz-mcp.signoz:8000/mcp
+         url: http://signoz-mcp-server.signoz:8000/mcp
          insecure: true
          revision: read-only-v1
          tools:
