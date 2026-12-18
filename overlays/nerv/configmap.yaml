@@ -97,3 +97,11 @@ data:
          revision: read-only-v1
          tools:
            allow: [signoz_query_metrics, signoz_search_logs, signoz_search_traces]
+       loom:
+         transport: streamable_http
+         url: https://loom.int.mvaldes.dev/mcp
+         auth:
+           token_env: NERV_LOOM_MCP_TOKEN
+         revision: read-only-v1
+         tools:
+           allow: [loom_memory_get]
