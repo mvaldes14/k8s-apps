@@ -88,4 +88,11 @@ data:
       otlp_insecure: true
 
     mcp:
-      servers: {}
+     enabled: true
+     servers:
+       homelab:
+         transport: streamable_http
+         url: https://agentgateway.int.mvaldes.dev/mcp
+         revision: read-only-v1
+         tools:
+           allow: [signoz_query_metrics, signoz_search_logs, signoz_search_traces]
