@@ -18,7 +18,7 @@ data:
       kubeconfig: ""
 
     llm:
-      provider: agentgateway
+      provider: openai
       endpoint: http://agentgateway-proxy.agentgateway.svc.cluster.local
       model: openai/gpt-6.2-sol
       fallback_model: ""
