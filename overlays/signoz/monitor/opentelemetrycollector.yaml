@@ -40,8 +40,6 @@ spec:
           httpcheck.tls.cert_remaining:
             enabled: true
         targets:
-          - endpoint: https://grafana.mvaldes.dev
-            method: GET
           - endpoint: https://blog.mvaldes.dev/en
             method: GET
           - endpoint: https://mvaldes.dev

@@ -41,7 +41,6 @@ spec:
               - key: kubernetes.io/metadata.name
                 operator: In
                 values:
-                  - grafana
                   - agentgateway
                   - arr
                   - atuin
