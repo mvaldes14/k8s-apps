@@ -8,7 +8,7 @@ spec:
   accessModes:
     - ReadWriteOnce
   storageClassName: local-direct
-  volumeName: signoz-clickhouse-data-eva04
+  volumeName: signoz-clickhouse-data-eva05
   resources:
     requests:
       storage: 50Gi
