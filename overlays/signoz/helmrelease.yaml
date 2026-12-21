@@ -136,7 +136,7 @@ spec:
         - "192.168.0.0/16"
       persistence:
         enabled: true
-        existingClaim: signoz-clickhouse-data
+        existingClaim: signoz-clickhouse-data-hot
         storageClass: null
         accessModes:
           - ReadWriteOnce
