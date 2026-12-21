@@ -935,11 +935,6 @@ spec:
         exporters:
           otlphttp:
             endpoint: http://signoz-signoz-helm-otel-collector.signoz.svc.cluster.local:4318
-          # The operator-generated Service is ck-collector-collector.
-          otlp/clickhouse:
-            endpoint: ck-collector-collector.clickhouse.svc.cluster.local:4317
-            tls:
-              insecure: true
         service:
           telemetry:
             logs:
@@ -951,10 +946,8 @@ spec:
             metrics:
               exporters:
                 - otlphttp
-                - otlp/clickhouse
             logs:
               exporters:
                 - otlphttp
-                - otlp/clickhouse
     otelDeployment:
       enabled: false
