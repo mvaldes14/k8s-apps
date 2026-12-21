@@ -115,7 +115,7 @@ spec:
       verify: false
       externalZookeeper: {}
       nodeSelector:
-        kubernetes.io/hostname: eva04
+        kubernetes.io/hostname: eva05
       tolerations: []
       affinity: {}
       resources:
