@@ -22,7 +22,6 @@ resources:
   - forgejo.yaml
   - garage.yaml
   - gotify.yaml
-  - grafana.yaml
   - hoa.yaml
   - loom.yaml
   - n8n.yaml

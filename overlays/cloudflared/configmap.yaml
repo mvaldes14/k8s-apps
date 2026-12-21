@@ -65,9 +65,6 @@ data:
     - hostname: auth.mvaldes.dev
       service: http://authentik-svc.authentik
 
-    - hostname: grafana.mvaldes.dev
-      service: http://grafana-grafana-release.grafana
-    
     - hostname: events.mvaldes.dev
       service: http://eventbus.events:8080
 

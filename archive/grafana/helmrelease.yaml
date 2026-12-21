@@ -14,6 +14,8 @@ spec:
       version: 14.5.0
   interval: 1m0s
   values:
+    replicas: 0
+
     persistence:
       type: pvc
       enabled: true
