@@ -24,11 +24,11 @@ data:
       fallback_model: ""
 
     agent:
-      max_rounds: 8
-      max_tool_calls: 12
-      max_tokens: 24000
-      final_answer_reserve_tokens: 2048
-      timeout: 120s
+      max_rounds: 10
+      max_tool_calls: 20
+      max_tokens: 64000
+      final_answer_reserve_tokens: 8192
+      timeout: 160s
       tool_concurrency: 2
       model_timeout: 60s
       tool_timeout: 30s
@@ -44,7 +44,7 @@ data:
       ask_per_minute: 6
       alert_per_minute: 30
       detector_per_minute: 30
-      daily_max_tokens: 1000000
+      daily_max_tokens: 1500000
       daily_max_cost_usd: 0
 
     detection:
