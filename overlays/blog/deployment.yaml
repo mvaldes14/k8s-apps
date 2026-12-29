@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
       - name: blog
-        image: docker.io/rorix/blog:20261124-162254@sha256:206715f7079d9b570672273867b451841f4f304250d8cb8751a10a83dcf95bef # {"$imagepolicy" : "flux-system:blog-policy"}
+        image: docker.io/rorix/blog:20261229-002014@sha256:3eca84a426745f5565c3386604aa52262de78241278f75e8477435e6b4345e19 # {"$imagepolicy" : "flux-system:blog-policy"}
         imagePullPolicy:
         resources:
           requests:
